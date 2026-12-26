@@ -3,6 +3,7 @@ name: Release
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch: # builds and tests without publishing
 permissions:
   contents: read
 jobs:
@@ -16,6 +17,15 @@ jobs:
       - uses: Yoggan/aorta/setup-blood@v2
         with:
           version: 0.0.23
+      # The runner's Visual Studio needs a newer Clang than the one it comes with.
+      - shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 -o llvm.msi https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-win64.msi
+          if ((Get-FileHash llvm.msi).Hash -ne 'cd0b22824b56c238f1049d87d62e849469b1cc8e8101b594e1d96d66d12ddbac') { throw 'LLVM download does not match its checksum' }
+          $install = Start-Process msiexec '/i llvm.msi /qn /norestart' -Wait -PassThru
+          if ($install.ExitCode) { throw "LLVM install failed: $($install.ExitCode)" }
+          'C:\Program Files\LLVM\bin' >> $env:GITHUB_PATH
+          & 'C:\Program Files\LLVM\bin\clang.exe' --version
       - shell: pwsh
         run: |
           ./build.ps1
@@ -26,6 +36,7 @@ jobs:
           path: windows-x64.exe
           if-no-files-found: error
   publish:
+    if: github.ref_type == 'tag'
     needs: build
     permissions:
       contents: write
