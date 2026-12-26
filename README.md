@@ -4,11 +4,11 @@
 
 **Freeze the screen. Take the shot. Draw on it. Gone.**
 
-A 130 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
+A 150 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
 
 [![Download](https://img.shields.io/github/v/release/SergioJuniorCE/Bloodshot?label=download&color=d3213c)](https://github.com/SergioJuniorCE/Bloodshot/releases/latest)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-17191d)
-![130 KB](https://img.shields.io/badge/size-130%20KB-17191d)
+![150 KB](https://img.shields.io/badge/size-150%20KB-17191d)
 ![No network](https://img.shields.io/badge/network-none-17191d)
 
 <img src="docs/annotate.png" width="840" alt="Bloodshot with a chart selected, a red arrow and oval drawn on it, and the toolbar pinned to the top of the screen">
