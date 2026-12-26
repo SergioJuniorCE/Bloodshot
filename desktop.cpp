@@ -13,7 +13,8 @@ using namespace Gdiplus;
 
 namespace {
 HWND overlay;
-int ox,oy,w,h,tool,ink,weight;
+int ox,oy,w,h,tool,weight;
+bool drawNext;
 POINT cursor;
 RECT crop,bar;
 bool hidden;
@@ -32,12 +33,15 @@ struct Surface {
     }
     ~Surface(){if(prior) SelectObject(dc,prior); if(dc) DeleteDC(dc); if(bmp) DeleteObject(bmp);}
 } snapshot,frame,dim;
-struct Stroke {int type,color,width; std::vector<POINT> points;};
+struct Stroke {int type;DWORD color;int width; std::vector<POINT> points;};
 std::vector<Stroke> strokes;
-const DWORD colors[]={0xfffa4054,0xffffbb23,0xff35db91,0xff348cff,0xffffffff,0xff171820};
+DWORD ink=0xfffa4054;
+float hue,sat,val; // The wheel's view of ink. Hue runs 0 to 6.
+bool palette;
+int picking,swatchAt; // picking: 1 drags the wheel, 2 the brightness slider.
 struct Item {int key,size; const wchar_t *label,*tip;};
 // Keys below 1 are not buttons: -1 is the hint, 0 is the thickness.
-const std::vector<Item> selectItems={{-1,236,L"Click a window or drag an area",L""},{77,36,L"",L"Monitor  M"},{65,36,L"",L"All screens  A"},{27,36,L"",L"Cancel  Esc"}};
+const std::vector<Item> selectItems={{-1,176,L"",L""},{68,56,L"Draw",L"Draw before copying  D"},{77,36,L"",L"Monitor  M"},{65,36,L"",L"All screens  A"},{27,36,L"",L"Cancel  Esc"}};
 const std::vector<Item> editItems={{83,36,L"",L"Reselect  S"},{49,36,L"",L"Pen  1"},{50,36,L"",L"Box  2"},{51,36,L"",L"Oval  3"},{52,36,L"",L"Line  4"},{53,36,L"",L"Arrow  5"},{67,36,L"",L"Color  C"},{189,30,L"",L"Thinner  -"},{0,24,L"",L""},{187,30,L"",L"Thicker  +"},{90,36,L"",L"Undo  Z"},{27,36,L"",L"Cancel  Esc"},{13,56,L"Copy",L"Copy + save  Enter"}};
 // Polylines on a 24 unit grid. A key can have several.
 const std::vector<std::pair<int,std::vector<Point>>> icons={
@@ -118,18 +122,144 @@ void text(Graphics& g,const wchar_t* label,RECT r,DWORD color){
     format.SetAlignment(StringAlignmentCenter);format.SetLineAlignment(StringAlignmentCenter);
     g.DrawString(label,-1,&face,RectF(float(r.left),float(r.top),float(r.right-r.left),float(r.bottom-r.top)),&format,&brush);
 }
+// Places a box on the inner side of the dock, lined up with a button and kept on the monitor.
+RECT beside(RECT button,int bw,int bh){
+    int gap=px(24);
+    int x=(button.left+button.right-bw)/2,y=(button.top+button.bottom-bh)/2;
+    if(dock.side==Left)x=bar.right+gap;
+    else if(dock.side==Right)x=bar.left-gap-bw;
+    else if(dock.side==Bottom || (dock.side==Free && bar.bottom+gap+bh>mon.bottom))y=bar.top-gap-bh;
+    else y=bar.bottom+gap;
+    x=std::max<int>(mon.left,std::min<int>(x,mon.right-bw));
+    y=std::max<int>(mon.top,std::min<int>(y,mon.bottom-bh));
+    return {x,y,x+bw,y+bh};
+}
 void drawTip(Graphics& g,const Item& item,RECT button){
     Font face(frame.dc,font);
     RectF size;g.MeasureString(item.tip,-1,&face,PointF(0,0),&size);
-    int tw=int(size.Width)+px(14),th=px(30),gap=px(24);
-    int x=(button.left+button.right-tw)/2,y=(button.top+button.bottom-th)/2;
-    if(dock.side==Left)x=bar.right+gap;
-    else if(dock.side==Right)x=bar.left-gap-tw;
-    else if(dock.side==Bottom || (dock.side==Free && bar.bottom+gap+th>mon.bottom))y=bar.top-gap-th;
-    else y=bar.bottom+gap;
-    x=std::max<int>(mon.left,std::min<int>(x,mon.right-tw));
-    RECT r{x,y,x+tw,y+th};
+    RECT r=beside(button,int(size.Width)+px(14),px(30));
     fill(g,r,px(6),0xfff4f5f7);text(g,item.tip,r,0xff17191d);
+}
+DWORD mix(DWORD a,DWORD b,int percent){
+    DWORD out=0xff000000;
+    for(int shift:{16,8,0})out|=DWORD((int(a>>shift&255)*(100-percent)+int(b>>shift&255)*percent)/100)<<shift;
+    return out;
+}
+const int swatchColumns=8,swatchCount=32;
+// Rows: full color, light, dark, then white to black.
+DWORD swatch(int i){
+    const DWORD base[]={0xfffa4054,0xffff7a1a,0xffffbb23,0xff35db91,0xff16b8c4,0xff348cff,0xff8b5cf6,0xffec4899};
+    int column=i%swatchColumns,row=i/swatchColumns;
+    if(row==3)return mix(0xffffffff,0xff171820,column*100/7);
+    return row==0?base[column]:mix(base[column],row==1?0xffffffff:0xff000000,row==1?55:45);
+}
+DWORD fromHsv(float h6,float s,float v){
+    auto channel=[&](float n){
+        float k=std::fmod(n+h6,6.f);
+        return DWORD(std::lround(255*(v-v*s*std::max(0.f,std::min({k,4-k,1.f})))));
+    };
+    return 0xff000000|channel(5)<<16|channel(3)<<8|channel(1);
+}
+void setInk(DWORD color){
+    ink=0xff000000|color;
+    float r=(ink>>16&255)/255.f,g=(ink>>8&255)/255.f,b=(ink&255)/255.f;
+    float high=std::max({r,g,b}),range=high-std::min({r,g,b});
+    val=high;sat=high>0?range/high:0;
+    // Greys have no hue, so keep the last one.
+    if(range>0)hue=std::fmod((high==r?(g-b)/range:high==g?2+(b-r)/range:4+(r-g)/range)+6,6.f);
+}
+RECT palettePlace(){
+    int at=px(5);
+    for(const auto& item:editItems){if(item.key==67)break;at+=px(item.size);}
+    RECT button=upright(dock.side)?RECT{bar.left,bar.top+at,bar.right,bar.top+at+px(36)}:RECT{bar.left+at,bar.top,bar.left+at+px(36),bar.bottom};
+    return beside(button,px(232),px(300));
+}
+RECT swatchPlace(int i){
+    RECT box=palettePlace();
+    int x=box.left+px(12+i%swatchColumns*26),y=box.top+px(12+i/swatchColumns*26);
+    return {x,y,x+px(26),y+px(26)};
+}
+RECT wheelPlace(){RECT box=palettePlace();return {box.left+px(12),box.top+px(128),box.left+px(172),box.top+px(288)};}
+RECT sliderPlace(){RECT box=palettePlace();return {box.left+px(188),box.top+px(128),box.left+px(220),box.top+px(288)};}
+void saveInk(){RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Ink",REG_DWORD,&ink,sizeof(ink));}
+void loadInk(){
+    DWORD saved=ink,size=sizeof(saved);
+    if(RegGetValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Ink",RRF_RT_REG_DWORD,nullptr,&saved,&size)!=ERROR_SUCCESS)saved=ink;
+    setInk(saved);
+}
+void palettePick(){
+    if(picking==1){
+        RECT r=wheelPlace();
+        float radius=(r.right-r.left)/2.f,dx=cursor.x-(r.left+radius),dy=cursor.y-(r.top+radius);
+        hue=std::fmod(std::atan2(dy,dx)*3/3.14159265f+6,6.f);
+        sat=std::min(1.f,std::sqrt(dx*dx+dy*dy)/radius);
+    }else{
+        RECT r=sliderPlace();
+        val=std::max(0.f,std::min(1.f,float(r.bottom-cursor.y)/(r.bottom-r.top)));
+    }
+    ink=fromHsv(hue,sat,val);
+}
+void palettePress(){
+    for(int i=0;i<swatchCount;++i){
+        RECT r=swatchPlace(i);
+        if(PtInRect(&r,cursor)){swatchAt=i;setInk(swatch(i));saveInk();palette=false;return;}
+    }
+    RECT wheel=wheelPlace(),slider=sliderPlace();
+    if(PtInRect(&wheel,cursor)){
+        picking=1;
+        // From near black, every spot on the wheel would look the same.
+        if(val<.25f)val=1;
+    }else if(PtInRect(&slider,cursor))picking=2;
+    if(picking)palettePick();
+}
+void drawPalette(){
+    Graphics g(frame.dc);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
+    RECT box=palettePlace(),edge=box;InflateRect(&edge,1,1);
+    fill(g,edge,px(12),0xff4a505c);fill(g,box,px(12),0xff17191d);
+    for(int i=0;i<swatchCount;++i){
+        RECT r=swatchPlace(i);
+        bool hover=PtInRect(&r,cursor);
+        InflateRect(&r,-px(2),-px(2));
+        if(swatch(i)==ink || hover)fill(g,r,px(6),swatch(i)==ink?0xffffffff:0xffa9b0bd);
+        else fill(g,r,px(6),0xff4a505c);
+        int line=swatch(i)==ink||hover?px(2):1;
+        InflateRect(&r,-line,-line);fill(g,r,px(4),swatch(i));
+    }
+    RECT r=wheelPlace();
+    int d=r.right-r.left;
+    float radius=d/2.f;
+    Bitmap wheel(d,d,PixelFormat32bppARGB);
+    BitmapData data;Rect all(0,0,d,d);
+    if(wheel.LockBits(&all,ImageLockModeWrite,PixelFormat32bppARGB,&data)==Ok){
+        // Never fully dark, so the hues stay readable at low brightness.
+        float shown=std::max(val,.35f);
+        for(int y=0;y<d;++y){
+            auto row=(DWORD*)((BYTE*)data.Scan0+y*data.Stride);
+            for(int x=0;x<d;++x){
+                float dx=x+.5f-radius,dy=y+.5f-radius,far_=std::sqrt(dx*dx+dy*dy);
+                DWORD alpha=DWORD(255*std::max(0.f,std::min(1.f,radius-far_)));
+                row[x]=(fromHsv(std::fmod(std::atan2(dy,dx)*3/3.14159265f+6,6.f),std::min(1.f,far_/radius),shown)&0xffffff)|alpha<<24;
+            }
+        }
+        wheel.UnlockBits(&data);
+        g.DrawImage(&wheel,int(r.left),int(r.top),d,d);
+    }
+    auto marker=[&](float x,float y){
+        float size=float(px(12));
+        Pen dark(Color{0xff17191d},float(px(4))),light(Color{0xffffffff},float(px(2)));
+        SolidBrush brush(Color{ink});
+        g.FillEllipse(&brush,x-size/2,y-size/2,size,size);
+        g.DrawEllipse(&dark,x-size/2,y-size/2,size,size);g.DrawEllipse(&light,x-size/2,y-size/2,size,size);
+    };
+    float angle=hue*3.14159265f/3;
+    marker(r.left+radius+std::cos(angle)*sat*radius,r.top+radius+std::sin(angle)*sat*radius);
+    RECT s=sliderPlace();
+    GraphicsPath track;rounded(track,s,px(8));
+    LinearGradientBrush shade(Point(0,s.top-1),Point(0,s.bottom+1),Color{fromHsv(hue,sat,1)},Color{0xff000000});
+    Pen rim(Color{0xff4a505c},1);
+    g.FillPath(&shade,&track);g.DrawPath(&rim,&track);
+    marker((s.left+s.right)/2.f,s.bottom-val*(s.bottom-s.top));
 }
 // Paints the dock, or returns what is under the pointer: a key, -1 for the dock itself, -2 for the grip.
 int toolbar(bool paint) {
@@ -183,19 +313,20 @@ int toolbar(bool paint) {
         bool hover=item.key>0&&!moving&&PtInRect(&hit,cursor);
         if(!paint){if(hover)return item.key;continue;}
         if(hover){tipped=&item;tipAt=r;}
-        bool chosen=tool&&item.key==48+tool;
+        bool chosen=tool?item.key==48+tool:drawNext&&item.key==68;
         DWORD bg=item.key==13?(hover?0xffb81a32:0xffd3213c):chosen?0xffffffff:hover?0xff343943:0;
         if(bg)fill(g,r,px(8),bg);
         int cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
         if(item.key==67){
             int d=px(18);
-            SolidBrush brush(Color{colors[ink]});Pen ring(Color(150,255,255,255),float(px(1)));
+            SolidBrush brush(Color{ink});Pen ring(Color(150,255,255,255),float(px(1)));
             g.FillEllipse(&brush,cx-d/2,cy-d/2,d,d);g.DrawEllipse(&ring,cx-d/2,cy-d/2,d,d);
         }else if(item.key==0)text(g,std::to_wstring(weight).c_str(),r,0xffffffff);
-        else if(*item.label&&!tall)text(g,item.label,r,0xffffffff);
-        else icon(g,item.key,cx,cy,chosen?0xff17191d:0xffffffff);
+        else if(item.key==-1)text(g,drawNext?L"Click or drag to draw":L"Click or drag to copy",r,0xffffffff);
+        else if(*item.label&&!tall)text(g,item.label,r,chosen?0xff17191d:0xffffffff);
+        else icon(g,item.key==68?49:item.key,cx,cy,chosen?0xff17191d:0xffffffff);
     }
-    if(tipped)drawTip(g,*tipped,tipAt);
+    if(tipped&&!palette)drawTip(g,*tipped,tipAt);
     return paint?0:-1;
 }
 void render(HDC dc, int offsetX,int offsetY){
@@ -204,7 +335,7 @@ void render(HDC dc, int offsetX,int offsetY){
     g.TranslateTransform(float(-offsetX),float(-offsetY));
     g.SetClip(Rect(int(crop.left),int(crop.top),int(crop.right-crop.left),int(crop.bottom-crop.top)));
     for(const auto& s:strokes){
-        Pen pen(Color(colors[s.color]),float(s.width));
+        Pen pen(Color{s.color},float(s.width));
         pen.SetLineCap(LineCapRound,LineCapRound,DashCapRound);
         pen.SetLineJoin(LineJoinRound);
         auto a=s.points.front(),b=s.points.back();
@@ -216,7 +347,7 @@ void render(HDC dc, int offsetX,int offsetY){
                 path.AddLine(int(p.x),int(p.y),int(q.x),int(q.y));
             }
             if(s.points.size()==1 || path.GetPointCount()==0){
-                SolidBrush fill(Color{colors[s.color]});
+                SolidBrush fill(Color{s.color});
                 g.FillEllipse(&fill,int(a.x)-s.width/2,int(a.y)-s.width/2,s.width,s.width);
             }else g.DrawPath(&pen,&path);
         }else if(s.type==2) g.DrawRectangle(&pen,x,y,dx,dy);
@@ -241,6 +372,8 @@ LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         POINT saved=cursor;
         GetCursorPos(&cursor);cursor.x-=ox;cursor.y-=oy;
         int hit=toolbar(false);
+        RECT box=palettePlace();
+        if(palette&&PtInRect(&box,cursor))hit=-1;
         cursor=saved;
         SetCursor(LoadCursorW(nullptr,hit==-2?IDC_SIZEALL:hit?IDC_ARROW:IDC_CROSS));
         return TRUE;
@@ -248,14 +381,13 @@ LRESULT CALLBACK proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     if(msg==WM_CLOSE || msg==WM_DISPLAYCHANGE || (msg==WM_ACTIVATEAPP && !wp && IsWindowEnabled(hwnd))){PostQuitMessage(0);return 0;}
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
-// Outside the crop, so it never covers the shot. The outer line keeps black ink visible on a dark screen.
+// Outside the crop, so it never covers the shot. The outer line keeps dark ink visible on a dark screen.
 void drawBorder(){
     RECT edge=crop;
-    DWORD c=colors[ink];
-    SetDCBrushColor(frame.dc,RGB(c>>16,c>>8,c));
+    SetDCBrushColor(frame.dc,RGB(ink>>16,ink>>8,ink));
     for(int i=0;i<px(2);++i){InflateRect(&edge,1,1);FrameRect(frame.dc,&edge,(HBRUSH)GetStockObject(DC_BRUSH));}
     InflateRect(&edge,1,1);
-    FrameRect(frame.dc,&edge,(HBRUSH)GetStockObject(ink==5?WHITE_BRUSH:BLACK_BRUSH));
+    FrameRect(frame.dc,&edge,(HBRUSH)GetStockObject(val<.4f?WHITE_BRUSH:BLACK_BRUSH));
 }
 RECT monitorAtCursor(){
     MONITORINFO info{sizeof(info)};
@@ -369,12 +501,13 @@ extern "C" int bs_start(){
     GetCursorPos(&cursor);cursor.x-=ox;cursor.y-=oy;
     font=CreateFontW(-px(14),0,0,0,600,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
     SelectObject(frame.dc,font);
-    bs_select(1,0,0);loadDock();findMonitor();layout();
+    bs_select(1,0,0);loadInk();loadDock();findMonitor();layout();
     return 1;
 }
-extern "C" void bs_show(int t,int c,int size){
+extern "C" void bs_show(int t,int draw,int size){
     bool transition=(!tool)!=(!t);
-    tool=t;ink=c;weight=size;
+    tool=t;drawNext=draw!=0;weight=size;
+    if(!tool)palette=false;
     if(transition)findMonitor();
     layout();
     BitBlt(frame.dc,0,0,w,h,dim.dc,0,0,SRCCOPY);
@@ -384,6 +517,7 @@ extern "C" void bs_show(int t,int c,int size){
         drawBorder();
     }
     toolbar(true);
+    if(palette)drawPalette();
     // Mouse capture means a drag, which may cross the dock.
     if(!tool && !moving && (GetCapture()==overlay || !toolbar(false)))drawLens(monitorAtCursor());
     if(!IsWindowVisible(overlay)){ShowWindow(overlay,SW_SHOW);SetForegroundWindow(overlay);}
@@ -392,6 +526,16 @@ extern "C" void bs_show(int t,int c,int size){
 extern "C" int bs_event(){
     MSG msg;
     while(GetMessageW(&msg,nullptr,0,0)>0){
+        if(palette && (msg.message==WM_RBUTTONDOWN || (msg.message==WM_KEYDOWN && (msg.wParam==VK_ESCAPE || msg.wParam==VK_RETURN)))){
+            // Only the palette closes, so the drawing is never lost to a stray Esc.
+            if(picking){picking=0;ReleaseCapture();saveInk();}
+            palette=false;return 0;
+        }
+        if(palette && msg.message==WM_KEYDOWN && msg.wParam>=VK_LEFT && msg.wParam<=VK_DOWN){
+            const int steps[]={-1,-swatchColumns,1,swatchColumns};
+            swatchAt=(swatchAt+steps[msg.wParam-VK_LEFT]+swatchCount)%swatchCount;
+            setInk(swatch(swatchAt));saveInk();return 0;
+        }
         if(msg.message==WM_KEYDOWN){
             if(msg.wParam=='C' && GetKeyState(VK_CONTROL)<0)return 13;
             return int(msg.wParam);
@@ -404,8 +548,19 @@ extern "C" int bs_event(){
                 if(msg.message==WM_LBUTTONUP){moving=false;ReleaseCapture();saveDock();}
                 return 0;
             }
+            if(picking){
+                palettePick();
+                if(msg.message==WM_LBUTTONUP){picking=0;ReleaseCapture();saveInk();}
+                return 0;
+            }
             if(msg.message==WM_LBUTTONDOWN){
                 int hit=toolbar(false);
+                if(palette){
+                    RECT box=palettePlace();
+                    if(PtInRect(&box,cursor)){palettePress();if(picking)SetCapture(overlay);return 0;}
+                    palette=false;
+                    if(!hit||hit==67)return 0;
+                }
                 if(hit==-2){moving=true;SetCapture(overlay);return 0;}
                 if(hit)return hit;
                 if(tool && !PtInRect(&crop,cursor))continue;
@@ -422,7 +577,8 @@ extern "C" int bs_event(){
     }
     return 27;
 }
-extern "C" void bs_toggle(){hidden=!hidden;}
+extern "C" void bs_toggle(){hidden=!hidden;palette=false;}
+extern "C" void bs_palette(){palette=!palette;}
 extern "C" void bs_draw(int phase){
     if(!phase)strokes.push_back({tool,ink,weight,{cursor}});
     else if(!strokes.empty()){

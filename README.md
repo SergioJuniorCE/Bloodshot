@@ -17,11 +17,11 @@ A 130 KB screenshot tool for Windows, written in [Blood](https://github.com/anom
 
 ## Why it slaps
 
-- **One shot, then it's out.** It opens, captures and exits. No tray icon, nothing left in the background.
+- **One shot, then it's out.** Select an area and it is copied, saved and closed. No tray icon, nothing left in the background.
 - **Time stops.** The whole desktop freezes, so menus, tooltips and video frames hold still while you aim.
 - **Pixel-perfect aim.** A magnifier follows the pointer and shows the exact pixel and selection size.
-- **Draw on the spot.** Pen, box, oval, line and arrow, in six colors.
-- **Copied and saved.** Enter puts the shot on your clipboard and writes a PNG.
+- **Draw when you want to.** Pen, box, oval, line and arrow, in any color.
+- **Copied and saved.** Every shot goes to your clipboard and to a PNG.
 - **A toolbar that moves.** Pin it to any screen edge or float it. It remembers where you left it.
 - **Stays on your PC.** No uploads, no account, no network code.
 
@@ -55,12 +55,19 @@ PrintScreen::Run "C:\path\to\Bloodshot.exe"
 | <kbd>M</kbd> | Select the monitor under the pointer |
 | <kbd>A</kbd> | Select every monitor |
 
+Selecting copies the shot, saves it and exits. To draw on it first, turn on Draw before you select:
+
+| Input | Action |
+| --- | --- |
+| <kbd>D</kbd> | Turn Draw on or off for this shot |
+| <kbd>1</kbd> to <kbd>5</kbd> | Turn Draw on with that tool |
+
 **Draw**
 
 | Input | Action |
 | --- | --- |
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> | Pen, box, oval, line, arrow |
-| <kbd>C</kbd> | Next color |
+| <kbd>C</kbd> | Open the palette: a color grid, a wheel and a brightness slider. Arrow keys move through the grid. Bloodshot remembers your color |
 | <kbd>-</kbd> <kbd>+</kbd> | Thinner, thicker |
 | <kbd>Z</kbd> | Undo |
 | <kbd>S</kbd> | Select a different area and keep your drawings |
@@ -70,7 +77,7 @@ PrintScreen::Run "C:\path\to\Bloodshot.exe"
 | Input | Action |
 | --- | --- |
 | <kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy, save and exit |
-| <kbd>Esc</kbd> or right-click | Cancel |
+| <kbd>Esc</kbd> or right-click | Close the palette, or cancel |
 | <kbd>Tab</kbd> | Hide or show the toolbar |
 
 Drag the six-dot tab to move the toolbar.

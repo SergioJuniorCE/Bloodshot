@@ -80,11 +80,28 @@ int main(){
     cursor={0,0};assert(bs_select(0,399,399) && selected({0,0,400,400}));
     cursor={20,30};assert(bs_select(0,10,10) && selected({10,10,21,31}));
     PatBlt(frame.dc,0,0,w,h,WHITENESS);
-    crop={50,50,100,100};ink=1;drawBorder();
+    crop={50,50,100,100};setInk(0xffffbb23);drawBorder();
     assert(GetPixel(frame.dc,49,70)==RGB(0xff,0xbb,0x23) && GetPixel(frame.dc,101,70)==RGB(0xff,0xbb,0x23));
     assert(GetPixel(frame.dc,50,70)==RGB(255,255,255) && GetPixel(frame.dc,47,70)==RGB(0,0,0));
-    ink=5;drawBorder();
+    setInk(0xff171820);drawBorder();
     assert(GetPixel(frame.dc,49,70)==RGB(0x17,0x18,0x20) && GetPixel(frame.dc,47,70)==RGB(255,255,255));
+    for(int i=0;i<swatchCount;++i){setInk(swatch(i));assert(fromHsv(hue,sat,val)==swatch(i));}
+    tool=1;mon={0,0,1366,768};
+    auto press=[](int x,int y){cursor={x,y};picking=0;palette=true;palettePress();};
+    for(int side:{Top,Right,Bottom,Left,Free}){
+        dock={side,700,400};layout();
+        RECT box=palettePlace(),both;
+        assert(!IntersectRect(&both,&box,&bar) && !IntersectRect(&both,&box,&grip));
+        assert(box.left>=mon.left && box.right<=mon.right && box.top>=mon.top && box.bottom<=mon.bottom);
+    }
+    RECT wheel=wheelPlace(),slider=sliderPlace();
+    setInk(0xff171820);
+    press(wheel.right-1,(wheel.top+wheel.bottom)/2);
+    assert(picking==1 && (ink>>16&255)==255 && (ink&255)<8);
+    press((wheel.left+wheel.right)/2,(wheel.top+wheel.bottom)/2);assert(ink==0xffffffff);
+    press(slider.left+4,(slider.top+slider.bottom)/2);
+    assert(picking==2 && (ink&255)>120 && (ink&255)<136);
+    picking=0;
     GdiplusShutdown(token);
-    puts("PNG, crop, drawing, undo, dock, magnifier and retention passed");
+    puts("PNG, crop, drawing, undo, dock, magnifier, palette and retention passed");
 }
