@@ -9,6 +9,8 @@ try {
     if (!$edit) { throw "Install Visual Studio C++ tools to get editbin.exe" }
     $version = [regex]::Match((Get-Content package.blood -Raw), 'version: "([^"]+)"').Groups[1].Value
     if (!(Select-String -Path main.blood -Pattern "const VERSION: str = `"$version`"" -SimpleMatch -Quiet)) { throw "main.blood and package.blood have different versions" }
+    blood pkg fetch
+    if ($LASTEXITCODE) { throw "Package download failed" }
     blood check
     if ($LASTEXITCODE) { throw "Blood check failed" }
     blood test
