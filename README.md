@@ -4,12 +4,12 @@
 
 **Freeze the screen. Take the shot. Draw on it. Gone.**
 
-A 150 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
+A 170 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
 
 [![Download](https://img.shields.io/github/v/release/SergioJuniorCE/Bloodshot?label=download&color=d3213c)](https://github.com/SergioJuniorCE/Bloodshot/releases/latest)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-17191d)
-![150 KB](https://img.shields.io/badge/size-150%20KB-17191d)
-![No network](https://img.shields.io/badge/network-none-17191d)
+![170 KB](https://img.shields.io/badge/size-170%20KB-17191d)
+![No uploads](https://img.shields.io/badge/uploads-none-17191d)
 
 <img src="docs/annotate.png" width="840" alt="Bloodshot with a chart selected, a red arrow and oval drawn on it, and the toolbar pinned to the top of the screen">
 
@@ -23,7 +23,7 @@ A 150 KB screenshot tool for Windows, written in [Blood](https://github.com/anom
 - **Draw when you want to.** Pen, box, oval, line and arrow, in any color.
 - **Copied and saved.** Every shot goes to your clipboard and to a PNG.
 - **A toolbar that moves.** Pin it to any screen edge or float it. It remembers where you left it.
-- **Stays on your PC.** No uploads, no account, no network code.
+- **Stays on your PC.** No uploads and no account. The only network use is checking GitHub for updates, and you can turn that off.
 
 <div align="center">
 <img src="docs/select.png" width="840" alt="Dragging out a selection while the round magnifier shows zoomed pixels and the size 592 by 322">
@@ -35,6 +35,16 @@ A 150 KB screenshot tool for Windows, written in [Blood](https://github.com/anom
 2. Run it. There is no installer.
 
 The file isn't code-signed, so Windows SmartScreen may warn you the first time.
+
+### Updates
+
+After a capture, at most once a day, Bloodshot asks GitHub for the latest release. If there is a newer one, it downloads it, checks its SHA-256 and swaps it in for next time. Nothing about you or your shots is sent.
+
+To turn updates off:
+
+```powershell
+reg add HKCU\Software\Bloodshot /v AutoUpdate /t REG_DWORD /d 0
+```
 
 ### Put it on Print Screen
 
@@ -97,7 +107,7 @@ If OneDrive or another service syncs your Pictures folder, it may upload your sh
 | --- | --- |
 | [`main.blood`](main.blood) | The brain: the event loop, tools, shortcuts and selection rules |
 | [`desktop.cpp`](desktop.cpp) | The hands: capture, drawing, clipboard and PNG files, on Win32, GDI and GDI+ |
-| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier and cleanup |
+| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier, updates and cleanup |
 
 Blood calls the C++ side through a small `Desktop` service, so the control flow fits in one short file.
 

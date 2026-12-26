@@ -7,11 +7,13 @@ try {
             Select-Object -Last 1 -ExpandProperty FullName
     }
     if (!$edit) { throw "Install Visual Studio C++ tools to get editbin.exe" }
+    $version = [regex]::Match((Get-Content package.blood -Raw), 'version: "([^"]+)"').Groups[1].Value
+    if (!(Select-String -Path desktop.cpp -Pattern "#define VERSION `"$version`"" -SimpleMatch -Quiet)) { throw "desktop.cpp and package.blood have different versions" }
     blood check
     if ($LASTEXITCODE) { throw "Blood check failed" }
     blood test
     if ($LASTEXITCODE) { throw "Blood tests failed" }
-    clang.exe -DUNICODE -D_UNICODE -std=c++17 smoke.cpp -luser32 -lgdi32 -lgdiplus -ldwmapi -lshell32 -lole32 -lmsimg32 -ladvapi32 -o smoke.exe
+    clang.exe -DUNICODE -D_UNICODE -std=c++17 smoke.cpp -luser32 -lgdi32 -lgdiplus -ldwmapi -lshell32 -lole32 -lmsimg32 -ladvapi32 -lwinhttp -lbcrypt -o smoke.exe
     if ($LASTEXITCODE) { throw "Smoke test build failed" }
     .\smoke.exe
     if ($LASTEXITCODE) { throw "Smoke test failed" }

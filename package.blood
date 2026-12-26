@@ -1,13 +1,13 @@
 Package {
     name: "bloodshot"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "bloodshot.main"
     ffi: Ffi {
         symbols: ["bs_*"]
         windows: Link {
             c_sources: ["desktop.cpp"]
             c_flags: ["-std=c++17", "-DUNICODE", "-D_UNICODE"]
-            libs: ["user32", "gdi32", "gdiplus", "dwmapi", "shell32", "ole32", "msimg32", "advapi32"]
+            libs: ["user32", "gdi32", "gdiplus", "dwmapi", "shell32", "ole32", "msimg32", "advapi32", "winhttp", "bcrypt"]
         }
     }
 }
