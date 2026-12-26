@@ -1,0 +1,111 @@
+<div align="center">
+
+# 🩸 Bloodshot
+
+**Freeze the screen. Take the shot. Draw on it. Gone.**
+
+A 130 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
+
+[![Download](https://img.shields.io/github/v/release/SergioJuniorCE/Bloodshot?label=download&color=d3213c)](https://github.com/SergioJuniorCE/Bloodshot/releases/latest)
+![Windows x64](https://img.shields.io/badge/Windows-x64-17191d)
+![130 KB](https://img.shields.io/badge/size-130%20KB-17191d)
+![No network](https://img.shields.io/badge/network-none-17191d)
+
+<img src="docs/annotate.png" width="840" alt="Bloodshot with a chart selected, a red arrow and oval drawn on it, and the toolbar pinned to the top of the screen">
+
+</div>
+
+## Why it slaps
+
+- **One shot, then it's out.** It opens, captures and exits. No tray icon, nothing left in the background.
+- **Time stops.** The whole desktop freezes, so menus, tooltips and video frames hold still while you aim.
+- **Pixel-perfect aim.** A magnifier follows the pointer and shows the exact pixel and selection size.
+- **Draw on the spot.** Pen, box, oval, line and arrow, in six colors.
+- **Copied and saved.** Enter puts the shot on your clipboard and writes a PNG.
+- **A toolbar that moves.** Pin it to any screen edge or float it. It remembers where you left it.
+- **Stays on your PC.** No uploads, no account, no network code.
+
+<div align="center">
+<img src="docs/select.png" width="840" alt="Dragging out a selection while the round magnifier shows zoomed pixels and the size 592 by 322">
+</div>
+
+## Get it
+
+1. Download `Bloodshot.exe` from the [latest release](https://github.com/SergioJuniorCE/Bloodshot/releases/latest).
+2. Run it. There is no installer.
+
+The file isn't code-signed, so Windows SmartScreen may warn you the first time.
+
+### Put it on Print Screen
+
+Bloodshot takes one capture per launch and has no hotkey of its own. Bind it with any launcher, such as [AutoHotkey v2](https://www.autohotkey.com):
+
+```ahk
+PrintScreen::Run "C:\path\to\Bloodshot.exe"
+```
+
+## Controls
+
+**Aim**
+
+| Input | Action |
+| --- | --- |
+| Drag | Select an area |
+| Click | Select the window under the pointer, as it looks on screen |
+| <kbd>M</kbd> | Select the monitor under the pointer |
+| <kbd>A</kbd> | Select every monitor |
+
+**Draw**
+
+| Input | Action |
+| --- | --- |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> | Pen, box, oval, line, arrow |
+| <kbd>C</kbd> | Next color |
+| <kbd>-</kbd> <kbd>+</kbd> | Thinner, thicker |
+| <kbd>Z</kbd> | Undo |
+| <kbd>S</kbd> | Select a different area and keep your drawings |
+
+**Finish**
+
+| Input | Action |
+| --- | --- |
+| <kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy, save and exit |
+| <kbd>Esc</kbd> or right-click | Cancel |
+| <kbd>Tab</kbd> | Hide or show the toolbar |
+
+Drag the six-dot tab to move the toolbar.
+
+## Where shots go
+
+Shots are saved in `Pictures\Bloodshot`.
+
+> [!WARNING]
+> Bloodshot keeps the newest 200 shots and **deletes older ones**. Rename or move a shot to keep it forever. Only files still named `Bloodshot-YYYYMMDD-HHMMSS-mmm.png` are ever deleted.
+
+If OneDrive or another service syncs your Pictures folder, it may upload your shots too.
+
+## How it works
+
+| File | Job |
+| --- | --- |
+| [`main.blood`](main.blood) | The brain: the event loop, tools, shortcuts and selection rules |
+| [`desktop.cpp`](desktop.cpp) | The hands: capture, drawing, clipboard and PNG files, on Win32, GDI and GDI+ |
+| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier and cleanup |
+
+Blood calls the C++ side through a small `Desktop` service, so the control flow fits in one short file.
+
+## Build it
+
+You need Blood 0.0.19 and Clang 20 on your `PATH`, plus the Visual Studio C++ tools and a Windows SDK.
+
+```powershell
+.\build.ps1
+```
+
+This checks and tests the Blood code, runs the native tests and builds `Bloodshot.exe`.
+
+---
+
+<div align="center">
+<sub>The images show Bloodshot's real interface drawn over a sample desktop.</sub>
+</div>
