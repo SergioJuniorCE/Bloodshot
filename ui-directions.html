@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bloodshot UI directions</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 var(--font-sans,"Segoe UI",sans-serif);color:var(--foreground,#222)}
+article{margin:0 0 48px}
+.head{display:flex;gap:16px;align-items:end;justify-content:space-between;margin-bottom:12px}
+h2{font-size:20px;line-height:1.3;margin:0;font-weight:600}
+.head p,.trade{margin:2px 0 0;color:var(--muted-foreground,#666);max-width:62ch}
+.trade{margin-top:10px}
+.state{display:flex;flex:none;border:1px solid var(--border,#ccc);border-radius:8px;overflow:hidden}
+.state button{padding:6px 12px;background:none;color:inherit;font:inherit;font-size:13px}
+.state button[aria-pressed=true]{background:var(--foreground,#222);color:var(--background,#fff)}
+button{border:0;cursor:pointer;font:inherit;color:inherit;background:none;padding:0}
+button:focus-visible,.scene:focus-visible{outline:2px solid #348cff;outline-offset:2px}
+.scene{position:relative;width:728px;height:420px;overflow:hidden;border-radius:8px;user-select:none;font:13px/1.3 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#fff;cursor:crosshair}
+.scene button{display:inline-flex;align-items:center;justify-content:center}
+.scene svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* fake desktop */
+.desk{position:absolute;width:728px;height:420px;background:linear-gradient(160deg,#5f8f94,#b9b48f 70%,#d9a878);color:#23262b}
+.win{position:absolute;border-radius:7px;overflow:hidden;box-shadow:0 6px 20px #0004}
+.tb{height:28px;padding:0 12px;display:flex;align-items:center;font-size:12px}
+.code{left:24px;top:30px;width:300px;height:230px;background:#20242c;color:#c5cad3}
+.code pre{margin:6px 12px;font:11.5px/1.65 "Cascadia Mono",Consolas,monospace}
+.note{left:470px;top:190px;width:232px;height:180px;background:#fff6cf;padding:14px 16px;font-size:13px;line-height:1.6;text-align:right}
+.inv{color:#23262b;left:190px;top:60px;width:350px;height:240px;background:#fff}
+.inv .tb{background:#eceef0}
+.inv h3{margin:12px 20px 8px;font-size:17px}
+.inv div.r{display:flex;justify-content:space-between;margin:0 20px;padding:7px 0;border-top:1px solid #dfe2e5}
+.inv .r:last-child{font-weight:700;font-size:15px}
+.task{position:absolute;bottom:0;width:100%;height:32px;background:#e9ecebdd;display:flex;justify-content:center;gap:10px;align-items:center}
+.task i{width:16px;height:16px;border-radius:4px;background:#4d7d9a}.task i:nth-child(2){background:#c98b45}.task i:nth-child(3){background:#4f8d62}
+.crop{position:absolute;width:350px;height:240px;box-shadow:0 0 0 9999px #00000088}
+.crop .win{left:0;top:0;box-shadow:none;border-radius:0}
+.crop>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.ui{position:absolute;inset:0;pointer-events:none}
+.ui button,.ui .hit{pointer-events:auto}
+.ui>*{position:absolute}
+.row{display:flex;align-items:center}
+.sw{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #fff5}
+.toast{left:50%;top:50%;transform:translate(-50%,-50%);background:#101216;color:#fff;padding:10px 16px;border-radius:8px;z-index:9}
+kbd{font:inherit;font-weight:600}
+/* 0 today */
+.s0 .bar{top:18px;left:50%;transform:translateX(-50%);height:42px;background:#1a1e28;font-weight:600;font-size:14px;white-space:nowrap}
+.s0 .bar button,.s0 .bar span{height:42px;padding:0 13px;display:inline-flex;align-items:center}
+.s0 .bar .sw{width:22px;height:22px;padding:0}
+.s0 .on{background:#3859af}.s0 .go{background:#13785b}
+.s0 .crop{outline:1px solid #56daff}
+/* 1 dock */
+.s1 .crop{outline:1.5px solid #fff}
+.s1 .bar{left:365px;top:312px;transform:translateX(-50%);background:#17191d;border-radius:12px;padding:5px;gap:2px;box-shadow:0 6px 18px #0007;white-space:nowrap}
+.s1 .bar button{min-width:34px;height:34px;border-radius:8px}
+.s1 .bar button:hover{background:#30343c}
+.s1 .bar button.on{background:#fff;color:#17191d}
+.s1 .bar button.go{background:#d3213c;padding:0 14px;font-weight:600;margin-left:6px}
+.s1 .txt{padding:0 12px}.s1 .k{padding:0 10px;color:#c9ced8}
+/* 2 rail */
+.s2 .crop{outline:2px solid #ffbb23}
+.s2 .rail{left:550px;top:60px;flex-direction:column;background:#24211c;border-radius:6px;overflow:hidden}
+.s2 .rail button{width:40px;height:34.3px}.s2 .rail button:hover{background:#474035}
+.s2 .rail button.on{background:#ffbb23;color:#24211c}
+.s2 .ink{left:598px;top:60px;flex-direction:column;gap:10px;background:#24211c;border-radius:6px;padding:10px 9px}
+.s2 .sw.on{outline:2px solid #fff;outline-offset:2px}
+.s2 .end{right:188px;top:310px;gap:8px}
+.s2 .end button{height:34px;padding:0 14px;border-radius:6px;background:#24211c;font-weight:600}
+.s2 .end .go{background:#ffbb23;color:#24211c}
+/* 3 frame */
+.s3 .crop{outline:4px solid var(--ink)}
+.s3 .tab{background:var(--ink);color:var(--on);font-weight:600;height:32px}
+.s3 .tab button{height:32px;min-width:32px}.s3 .tr .sw{width:16px;height:16px;min-width:0;padding:0}.s3 .tr .sw.on{outline:2px solid #fff;outline-offset:2px}
+.s3 .tab button.on{background:var(--on);color:var(--ink)}
+.s3 .tl{left:186px;top:28px;border-radius:6px 6px 0 0;overflow:hidden}
+.s3 .tr{right:184px;top:28px;gap:7px;padding:0 9px;border-radius:6px 6px 0 0;background:#111418}
+.s3 .br{right:184px;top:300px;border-radius:0 0 6px 6px}.s3 .br button{padding:0 12px}
+.s3 .bl{left:186px;top:300px;padding:0 12px;border-radius:0 0 6px 6px}
+/* 4 keys */
+.s4 .ui{font-family:"Cascadia Mono",Consolas,monospace}
+.s4 .crop{outline:1px dashed #d8f26e}
+.s4 .strip{left:0;right:0;bottom:0;height:62px;background:#0e110c;justify-content:center;gap:5px}
+.s4 .strip button{flex-direction:column;gap:4px;width:56px;font-size:11px;color:#c4ccb8}
+.s4 kbd{display:grid;place-items:center;min-width:28px;height:26px;padding:0 6px;border:1px solid #59634c;border-bottom-width:3px;border-radius:5px;color:#fff;font-size:13px}
+.s4 .on{color:#d8f26e!important}.s4 .on kbd{background:#d8f26e;color:#0e110c;border-color:#8fa53a}
+/* 5 radial */
+.s5 .crop{outline:1.5px solid #fff}
+.s5 .pie{width:200px;height:200px;margin:-100px 0 0 -100px}
+.s5 .pie svg.ring{position:absolute;inset:0;width:200px;height:200px;filter:drop-shadow(0 5px 12px #0008)}
+.s5 .pie button{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;flex-direction:column;font-size:10.5px}
+.s5 .pie button.on{background:#fff;color:#1d2033}
+.s5 .pie button:not(.on):hover{background:#484e74}
+.s5 .mid{position:absolute;left:100px;top:100px;transform:translate(-50%,-50%);border-radius:50%}
+.s5 .hint{left:50%;bottom:44px;transform:translateX(-50%);background:#1d2033;border-radius:20px;padding:7px 16px}
+/* 6 pointer */
+.s6 .crop{outline:1px solid #fff}
+.s6 .chip{background:#fff;color:#14161a;border-radius:4px 14px 14px 14px;padding:5px 10px;gap:8px;margin:14px 0 0 12px;font-weight:600;box-shadow:0 3px 10px #0006;white-space:nowrap}
+.s6 .hint{left:190px;top:308px;text-shadow:0 1px 3px #000;font-size:13px}
+/* 7 viewfinder */
+.s7 .ui{font-family:Bahnschrift,"Segoe UI",sans-serif}
+.s7 .c{width:22px;height:22px;border:3px solid #fff}
+.s7 .read{left:190px;top:26px;font-size:15px}
+.s7 .h{left:0;right:0;height:1px;background:#e0213e}.s7 .v{top:0;bottom:0;width:1px;background:#e0213e}
+.s7 .loupe{width:116px;height:116px;border-radius:50%;overflow:hidden;border:3px solid #fff;margin:16px 0 0 16px;box-shadow:0 4px 14px #0008}
+.s7 .loupe:after{content:"";position:absolute;left:52px;top:52px;width:6px;height:6px;outline:1px solid #e0213e}
+.s7 .loupe .desk{transform-origin:0 0}
+.s7 .tools{right:560px;top:84px;background:#111c;border-radius:6px;padding:4px;flex-direction:column;align-items:end;gap:4px}
+.s7 .tools button{padding:5px 9px;font-size:16px;border-radius:3px;text-shadow:0 1px 2px #000}
+.s7 .tools .on{background:#fff;color:#111;text-shadow:none}
+.s7 .shut{left:592px;top:144px;width:72px;height:72px;border-radius:50%;border:4px solid #fff;padding:5px}
+.s7 .shut:before{content:"";width:100%;height:100%;border-radius:50%;background:#e0213e}
+.s7 .under{background:#111c;border-radius:4px;left:582px;top:224px;width:92px;text-align:center}
+.s7 .opts{left:190px;top:320px;gap:12px}
+/* 8 lightbox */
+.s8.edit>.desk{filter:blur(14px) brightness(.55);transform:scale(1.1)}
+.s8.edit .crop{box-shadow:0 14px 40px #0008;border-radius:8px;overflow:hidden}
+.s8.sel .crop{outline:2px solid #fff}
+.s8 .panel{right:32px;top:48px;width:208px;background:#fbfaf7;color:#25282d;border-radius:12px;padding:16px}
+.s8 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.s8 .grid button{flex-direction:column;gap:4px;height:54px;border-radius:7px;font-size:12px;background:#eeece6}
+.s8 .grid .on{background:#25282d;color:#fff}
+.s8 .inks{justify-content:space-between;margin:16px 0}
+.s8 .sw{width:22px;height:22px;box-shadow:inset 0 0 0 1px #0003}.s8 .sw.on{outline:2px solid #25282d;outline-offset:2px}
+.s8 .size{justify-content:space-between;margin-bottom:16px}.s8 .size button{width:32px;height:28px;background:#eeece6;border-radius:6px}
+.s8 .go{width:100%;height:42px;border-radius:8px;background:#d3213c;color:#fff;font-weight:600}
+.s8 .sub{justify-content:space-between;margin-top:10px}.s8 .sub button{padding:4px}
+.s8 .hint{left:190px;top:310px;background:#fbfaf7;color:#25282d;padding:8px 14px;border-radius:8px}
+/* 9 fluent */
+.s9 .crop{outline:2px solid #fff}
+.s9 .bar{top:8px;left:50%;transform:translateX(-50%);height:44px;background:#f3f3f3;color:#1b1b1b;border:1px solid #c8c8c8;border-radius:8px;padding:4px;gap:2px;box-shadow:0 8px 16px #0004;white-space:nowrap}
+.s9 .bar button{height:34px;min-width:36px;border-radius:4px;position:relative}
+.s9 .bar button:hover{background:#e6e6e6}
+.s9 .bar .on:after{content:"";position:absolute;bottom:2px;width:16px;height:3px;border-radius:2px;background:#0067c0}
+.s9 .bar .on{background:#e4e4e4}
+.s9 .bar .go,.s9 .bar .go:hover{background:#0067c0;color:#fff;padding:0 14px;margin-left:4px}
+.s9 .bar .l{padding:0 12px;gap:8px}.s9 .sep{width:1px;height:22px;background:#cfcfcf;margin:0 4px}
+.s9 .sw{box-shadow:inset 0 0 0 1px #0004}
+/* 10 slab */
+.s10 .ui{font-family:"Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif;font-stretch:condensed}
+.s10 .crop{outline:3px solid #c8102e}
+.s10 .slab{left:0;top:0;bottom:0;width:150px;background:#c8102e;display:flex;flex-direction:column}
+.s10 .slab button{justify-content:flex-start;padding:0 14px;font-size:34px;line-height:1;height:46px;font-weight:700}
+.s10 .slab button:hover{background:#a30b23}
+.s10 .slab .on,.s10 .slab .on:hover{background:#fff;color:#c8102e}
+.s10 .slab .inks{display:grid;grid-template-columns:repeat(6,25px);height:25px}
+.s10 .slab .inks button{height:25px;width:25px;padding:0}.s10 .slab .inks .on{box-shadow:inset 0 0 0 4px #c8102e,inset 0 0 0 6px #fff}
+.s10 .slab .sm{font-size:19px;height:34px}
+.s10 .slab .go,.s10 .slab .go:hover{margin-top:auto;background:#120507;height:64px}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const INK=['#fa4054','#ffbb23','#35db91','#348cff','#ffffff','#171820'],INKN=['Red','Amber','Green','Blue','White','Black'];
+const T=['','Pen','Box','Oval','Line','Arrow'];
+const P={t1:'M4 20l1-4L16 5l3 3L8 19z',t2:'M4 6h16v12H4z',t3:'M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z',t4:'M5 19L19 5',t5:'M5 19L19 5M10 5h9v9',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',copy:'M5 12l5 5L20 7',esc:'M6 6l12 12M18 6L6 18',resel:'M7 2v15h15M2 7h15v15',win:'M3 5h18v14H3zM3 9h18',mon:'M3 4h18v12H3zM9 20h6M12 16v4',all:'M2 6h9v8H2zM13 6h9v8h-9zM5 18h14'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const b=(a,html,label,cls='',st='')=>`<button data-a="${a}" class="${cls}" title="${label}" aria-label="${label}" style="${st}">${html}</button>`;
+const tools=(s,f)=>[1,2,3,4,5].map(i=>b('t'+i,f(i),`${T[i]} (${i})`,s.tool==i?'on':'')).join('');
+const inks=s=>INK.map((c,i)=>b('c'+i,'',INKN[i],'sw'+(s.ink==i?' on':''),'background:'+c)).join('');
+const dot=s=>`<span class="sw" style="background:${INK[s.ink]}"></span>`;
+const size=s=>b('minus','−','Thinner (-)')+`<span style="min-width:18px;text-align:center">${s.w}</span>`+b('plus','+','Thicker (+)');
+const at=s=>`left:${s.p[0]}px;top:${s.p[1]}px`;
+const MODES=[['mon','Monitor','M'],['all','All screens','A']];
+
+const invoice=`<div class="win inv"><div class="tb">Invoice 2041</div><h3>Harbour Print Co.</h3><div class="r"><span>Posters, A2 × 40</span><span>$320.00</span></div><div class="r"><span>Delivery</span><span>$18.00</span></div><div class="r"><span>Total</span><span>$383.00</span></div></div>`;
+const desk=`<div class="desk"><div class="win code"><div class="tb">main.blood</div><pre>pub fn thickness(
+  width: i32,
+  delta: i32
+) -> i32 {
+  let next = width + delta
+  if next < 1 { return 1 }
+  if next > 24 { return 24 }
+  next
+}</pre></div><div class="win note">Call the printer<br>Check invoice total<br>Book the van</div>${invoice}<div class="task"><i></i><i></i><i></i></div></div>`;
+
+function pie(items,s){
+  const n=items.length;
+  return `<div class="pie" style="${at(s)}"><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="68" fill="none" stroke="#1d2033" stroke-width="56"/></svg>`+
+  items.map(([a,icon,label],i)=>{const r=i/n*2*Math.PI-Math.PI/2;return b(a,icon,label,a=='t'+s.tool&&s.mode=='edit'?'on':'',`left:${100+68*Math.cos(r)}px;top:${100+68*Math.sin(r)}px`)}).join('')+
+  (s.mode=='edit'?`<span class="mid" style="width:${s.w+6}px;height:${s.w+6}px;background:${INK[s.ink]}"></span>`:'')+`</div>`;
+}
+const D=[
+{n:'Today',d:'The current bar, for reference.',t:'Thirteen equal-weight text cells, far from the selection. Colour and size have no labels or grouping.',
+ sel:s=>`<div class="bar row"><span>Drag region / Click window</span>${b('mon','Monitor M','Monitor')}${b('all','All A','All')}${b('esc','Esc X','Cancel')}</div>`,
+ edit:s=>`<div class="bar row">${b('resel','Select','Select')}${tools(s,i=>T[i])}${b('c',dot(s),'Colour')}${size(s)}${b('undo','Undo','Undo')}${b('copy','Copy + save','Copy + save','go')}${b('esc','X','Cancel')}</div>`},
+{n:'Quiet dock',d:'One small icon bar that sticks to the selection. Names and keys appear on hover.',t:'Shortest hand travel and closest to what you have. It needs rules for selections that touch a screen edge.',
+ sel:s=>`<div class="bar row"><span class="txt">Click this window or drag an area</span>${MODES.map(m=>b(m[0],ic(m[0]),`${m[1]} (${m[2]})`)).join('')}</div>`,
+ edit:s=>`<div class="bar row">${b('resel',ic('resel'),'Reselect (S)')}${tools(s,i=>ic('t'+i))}${b('c',dot(s),'Colour (C)')}${size(s)}${b('undo',ic('undo'),'Undo (Z)')}${b('copy','Copy','Copy + save (Enter)','go')}</div>`},
+{n:'Side rail',d:'Tools run down the right edge, colours beside them, finish buttons at the corner where a drag ends.',t:'Every colour is one click. It would need to flip left when there is no room on the right.',
+ sel:s=>`<div class="rail row">${b('win',ic('win'),'Window','on')}${MODES.map(m=>b(m[0],ic(m[0]),m[1])).join('')}</div><div class="end row">${b('esc','Cancel','Cancel')}</div>`,
+ edit:s=>`<div class="rail row">${tools(s,i=>ic('t'+i))}${b('undo',ic('undo'),'Undo')}${b('resel',ic('resel'),'Reselect')}</div><div class="ink row">${inks(s)}</div><div class="end row">${b('esc','Cancel','Cancel')}${b('copy','Copy','Copy + save','go')}</div>`},
+{n:'Live frame',d:'The selection border is the interface. It takes the colour you are drawing with, and controls are tabs on it.',t:'Most distinctive, and the current colour is always obvious. Small selections cannot hold all the tabs.',
+ sel:s=>`<div class="tab tl row">${MODES.map(m=>b(m[0],ic(m[0]),m[1])).join('')}</div><div class="tab bl row">350 × 240</div>`,
+ edit:s=>`<div class="tab tl row">${tools(s,i=>ic('t'+i))}</div><div class="tab tr row">${inks(s)}</div><div class="tab bl row">350 × 240</div><div class="tab br row">${b('undo','Undo','Undo')}${b('copy','Copy','Copy + save')}</div>`},
+{n:'Key strip',d:'A legend across the bottom of the screen. Every control is drawn as the key that triggers it.',t:'Teaches the shortcuts and never moves. It is far from the pointer, so mouse users lose out.',
+ sel:s=>`<div class="strip row">${b('win','<kbd>Click</kbd>Window','Window')}${b('mon','<kbd>M</kbd>Monitor','Monitor')}${b('all','<kbd>A</kbd>All','All')}${b('esc','<kbd>Esc</kbd>Cancel','Cancel')}</div>`,
+ edit:s=>`<div class="strip row">${tools(s,i=>`<kbd>${i}</kbd>${T[i]}`)}${b('c',`<kbd style="background:${INK[s.ink]};color:transparent">C</kbd>Colour`,'Colour')}${b('minus','<kbd>-</kbd>Thin','Thinner')}${b('plus','<kbd>+</kbd>Thick','Thicker')}${b('undo','<kbd>Z</kbd>Undo','Undo')}${b('resel','<kbd>S</kbd>Area','Reselect')}${b('copy','<kbd>Enter</kbd>Copy','Copy + save')}</div>`},
+{n:'Radial menu',d:'A clean screen until you right-click. Then the tools open in a ring around the pointer.',t:'Fast once learned, on any size of screen. Right-click cancels today, so that habit would have to change.',
+ sel:s=>s.pie?pie([['win',ic('win'),'Window'],['mon',ic('mon'),'Monitor'],['all',ic('all'),'All screens']],s):`<div class="hint">Click a window or drag. Right-click for more.</div>`,
+ edit:s=>s.pie?pie([1,2,3,4,5].map(i=>['t'+i,ic('t'+i),T[i]]).concat([['c',dot(s),'Colour'],['undo',ic('undo'),'Undo'],['copy',ic('copy'),'Copy + save']]),s):`<div class="hint">Right-click for tools</div>`},
+{n:'Pointer tag',d:'No toolbar. A tag beside the pointer shows tool, colour and size, and the keyboard changes them.',t:'Nothing covers the shot. New users cannot discover the tools by looking. Click the scene, then press 1 to 5, C, minus, plus or Z.',
+ sel:s=>`<div class="chip row follow" style="${at(s)}">Window, 350 × 240</div>`,
+ edit:s=>`<div class="chip row follow" style="${at(s)}">${ic('t'+s.tool)}${T[s.tool]}${dot(s)}${s.w}</div><div class="hint">1–5 tool, C colour, − + size, Enter copy</div>`},
+{n:'Viewfinder',d:'A camera: crosshair, magnifier and live dimensions while aiming, then one big shutter button.',t:'Best for pixel-accurate areas. The camera styling is more decoration than quick shots need.',
+ sel:s=>`<div class="h fy" style="top:${s.p[1]}px"></div><div class="v fx" style="left:${s.p[0]}px"></div>${corners()}<div class="read">350 × 240</div><div class="loupe follow" style="${at(s)}">${desk}</div>`,
+ edit:s=>`${corners()}<div class="read">350 × 240</div><div class="tools row">${tools(s,i=>T[i])}</div>${b('copy','','Copy + save','shut')}<div class="under">Copy + save</div><div class="opts row">${inks(s)}${size(s)}${b('undo','Undo','Undo')}</div>`},
+{n:'Lightbox',d:'After you select, the shot lifts off a blurred desktop and sits beside a full, labelled panel.',t:'Clearest for careful markup, with room to grow. Slower and heavier for grab-and-paste, and large shots must be scaled down.',at:[84,80],
+ sel:s=>`<div class="hint">Click this window or drag an area</div>`,
+ edit:s=>`<div class="panel"><div class="grid">${tools(s,i=>ic('t'+i)+T[i])}${b('undo',ic('undo')+'Undo','Undo')}</div><div class="row inks">${inks(s)}</div><div class="row size"><span>Thickness</span>${size(s)}</div>${b('copy','Copy + save','Copy + save','go')}<div class="row sub">${b('resel','Reselect','Reselect')}${b('esc','Cancel','Cancel')}</div></div>`},
+{n:'Windows native',d:'Looks like it shipped with Windows 11: a light bar at the top with the system blue accent.',t:'Instantly familiar and easy to trust. Also easy to mistake for Snipping Tool.',
+ sel:s=>`<div class="bar row">${b('win',ic('win')+'Window or area','Window or area','l on')}${MODES.map(m=>b(m[0],ic(m[0])+m[1],m[1],'l')).join('')}<span class="sep"></span>${b('esc',ic('esc'),'Cancel')}</div>`,
+ edit:s=>`<div class="bar row">${b('resel',ic('resel'),'Reselect')}<span class="sep"></span>${tools(s,i=>ic('t'+i))}<span class="sep"></span>${b('c',dot(s),'Colour')}${size(s)}<span class="sep"></span>${b('undo',ic('undo'),'Undo')}${b('esc',ic('esc'),'Cancel')}${b('copy','Copy','Copy + save','go')}</div>`},
+{n:'Red slab',d:'The name turned up loud: a blood-red wall of huge condensed words on the screen edge.',t:'Unforgettable, with very large targets. It covers a strip of the desktop and will not suit everyone.',
+ sel:s=>`<div class="slab">${b('win','WINDOW','Window','on')}${b('mon','MONITOR','Monitor')}${b('all','ALL','All')}${b('esc','CANCEL','Cancel','go')}</div>`,
+ edit:s=>`<div class="slab">${tools(s,i=>T[i].toUpperCase())}<div class="inks">${inks(s).replaceAll('sw','')}</div>${b('undo','UNDO','Undo','sm')}${b('resel','RESELECT','Reselect','sm')}${b('copy','COPY','Copy + save','go')}</div>`}];
+function corners(){return [[182,52,'1 0 0 1'],[526,52,'1 1 0 0'],[526,286,'0 1 1 0'],[182,286,'0 0 1 1']].map(([x,y,m])=>`<div class="c" style="left:${x}px;top:${y}px;border-width:${m.split(' ').map(v=>v*3+'px').join(' ')}"></div>`).join('')}
+
+function shape(k){
+  const [a,z]=[k.pts[0],k.pts.at(-1)],o=`fill="none" stroke="${INK[k.ink]}" stroke-width="${k.w}" stroke-linecap="round" stroke-linejoin="round"`;
+  const x=Math.min(a[0],z[0]),y=Math.min(a[1],z[1]),w=Math.abs(a[0]-z[0]),h=Math.abs(a[1]-z[1]);
+  if(k.t==1)return `<path ${o} d="M${k.pts.concat([z]).join('L')}"/>`;
+  if(k.t==2)return `<rect ${o} x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  if(k.t==3)return `<ellipse ${o} cx="${x+w/2}" cy="${y+h/2}" rx="${w/2}" ry="${h/2}"/>`;
+  let d=`M${a}L${z}`;
+  if(k.t==5){const r=Math.atan2(z[1]-a[1],z[0]-a[0]),l=8+k.w*2;d+=[2.6,-2.6].map(q=>`M${z}L${z[0]+l*Math.cos(r+q)},${z[1]+l*Math.sin(r+q)}`).join('')}
+  return `<path ${o} d="${d}"/>`;
+}
+const main=document.querySelector('main');
+D.forEach((d,i)=>{
+  const s={tool:5,ink:0,w:4,mode:'edit',pie:true,p:[365,180],k:[{t:2,ink:0,w:4,pts:[[12,132],[338,168]]},{t:5,ink:0,w:4,pts:[[170,212],[262,180]]}]};
+  if(i==5)s.p=[540,200]; if(i==6)s.p=[448,256]; if(i==7)s.p=[540,300];
+  const el=document.createElement('article');
+  el.innerHTML=`<div class="head"><div><h2>${i?i+'. ':''}${d.n}</h2><p>${d.d}</p></div><div class="state"><button data-m="sel">Selecting</button><button data-m="edit">Drawing</button></div></div><div class="fit"><div class="scene" tabindex="0" aria-label="${d.n} mock-up">${desk}<div class="crop"><div class="shot"></div><svg></svg></div><div class="ui"></div></div></div><p class="trade">${d.t}</p>`;
+  main.append(el);
+  const q=x=>el.querySelector(x),scene=q('.scene'),crop=q('.crop'),svg=q('.crop>svg'),ui=q('.ui');
+  let zoom=1,live=null,timer;
+  const strokes=()=>svg.innerHTML=s.mode=='edit'?s.k.map(shape).join(''):'';
+  function follow(){
+    ui.querySelectorAll('.follow').forEach(f=>{f.style.left=s.p[0]+'px';f.style.top=s.p[1]+'px'});
+    const x=ui.querySelector('.fx'),y=ui.querySelector('.fy'),l=ui.querySelector('.loupe>.desk');
+    if(x)x.style.left=s.p[0]+'px'; if(y)y.style.top=s.p[1]+'px';
+    if(l)l.style.transform=`translate(${55-s.p[0]*4}px,${55-s.p[1]*4}px) scale(4)`;
+  }
+  function draw(){
+    scene.className=`scene s${i} ${s.mode}`;
+    const pos=s.mode=='edit'&&d.at||[190,60];
+    crop.style.left=pos[0]+'px';crop.style.top=pos[1]+'px';
+    q('.shot').innerHTML=invoice;
+    scene.style.setProperty('--ink',INK[s.ink]);scene.style.setProperty('--on',s.ink==5?'#fff':'#14161a');
+    const focused=ui.contains(document.activeElement)&&document.activeElement.dataset.a;
+    ui.innerHTML=d[s.mode](s);
+    if(focused)ui.querySelector(`[data-a="${focused}"]`)?.focus({preventScroll:true});
+    el.querySelectorAll('[data-m]').forEach(m=>m.setAttribute('aria-pressed',m.dataset.m==s.mode));
+    strokes();follow();
+  }
+  function act(a){
+    if(/^t\d/.test(a)){s.tool=+a[1];if(i==5)s.pie=false}
+    else if(/^c\d/.test(a))s.ink=+a[1];
+    else if(a=='c')s.ink=(s.ink+1)%6;
+    else if(a=='minus')s.w=Math.max(1,s.w-1);
+    else if(a=='plus')s.w=Math.min(24,s.w+1);
+    else if(a=='undo')s.k.pop();
+    else if(a=='resel'||a=='esc')s.mode='sel';
+    else if(a=='win'||a=='mon'||a=='all')s.mode='edit';
+    draw();
+    if(a=='copy'){ui.insertAdjacentHTML('beforeend','<div class="toast" role="status">Copied and saved (mock-up)</div>');clearTimeout(timer);timer=setTimeout(draw,1200)}
+  }
+  const pt=e=>{const r=scene.getBoundingClientRect();return [(e.clientX-r.left)/zoom,(e.clientY-r.top)/zoom]};
+  const local=()=>[Math.round(s.p[0]-crop.offsetLeft),Math.round(s.p[1]-crop.offsetTop)];
+  el.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.m){s.mode=t.dataset.m;s.pie=true;draw()}else act(t.dataset.a)});
+  svg.addEventListener('pointerdown',e=>{
+    if(e.button)return;s.p=pt(e);
+    if(s.mode=='sel'){s.mode='edit';s.pie=false;draw();return}
+    if(i==5&&s.pie){s.pie=false;draw()}
+    live={t:s.tool,ink:s.ink,w:s.w,pts:[local()]};s.k.push(live);svg.setPointerCapture(e.pointerId);strokes();
+  });
+  scene.addEventListener('pointermove',e=>{
+    if(i==5&&s.pie)return;
+    s.p=pt(e);follow();
+    if(live){if(live.t==1)live.pts.push(local());else live.pts[1]=local();strokes()}
+  });
+  for(const n of ['pointerup','pointercancel'])svg.addEventListener(n,()=>live=null);
+  scene.addEventListener('contextmenu',e=>{if(i!=5)return;e.preventDefault();s.p=pt(e).map((v,j)=>Math.max(100,Math.min([628,320][j],v)));s.pie=true;draw()});
+  scene.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||s.mode!='edit')return;
+    if(e.key=='Enter'&&e.target!=scene)return;
+    const a=/^[1-5]$/.test(e.key)?'t'+e.key:{c:'c','-':'minus','=':'plus','+':'plus',z:'undo',s:'resel',Enter:'copy',Escape:'esc'}[e.key.length==1?e.key.toLowerCase():e.key];
+    if(a){e.preventDefault();act(a)}
+  });
+  new ResizeObserver(()=>{zoom=Math.min(1,q('.fit').clientWidth/728);scene.style.zoom=zoom}).observe(q('.fit'));
+  draw();
+});
+</script>
+</body>
+</html>
