@@ -102,23 +102,6 @@ int main(){
     press(slider.left+4,(slider.top+slider.bottom)/2);
     assert(picking==2 && (ink&255)>120 && (ink&255)<136);
     picking=0;
-    assert(newer("v0.10.0","0.9.9") && newer("v1.0.0","0.9.9") && newer("v0.2.1","0.2.0"));
-    assert(!newer("v0.2.0","0.2.0") && !newer("v0.1.9","0.2.0") && !newer("","0.2.0") && !newer("nightly","0.2.0"));
-    std::string json=R"({"body":"\"tag_name\":\"v9.9.9\"","tag_name":"v0.3.0"})";
-    assert(field(json,"tag_name")=="v0.3.0" && field(json,"digest").empty());
-    assert(sha256("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-    std::wstring exe=std::wstring(temp)+L"BloodshotTest-"+std::to_wstring(GetCurrentProcessId())+L".exe";
-    auto content=[](const std::wstring& name){
-        char text[16]{};DWORD got=0;
-        HANDLE file=CreateFileW(name.c_str(),GENERIC_READ,0,nullptr,OPEN_EXISTING,0,nullptr);
-        if(file!=INVALID_HANDLE_VALUE){ReadFile(file,text,15,&got,nullptr);CloseHandle(file);}
-        return std::string(text,got);
-    };
-    assert(!swapExe(exe,"new") && content(exe+L".new").empty());
-    HANDLE original=CreateFileW(exe.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,0,nullptr);
-    DWORD wrote;WriteFile(original,"old",3,&wrote,nullptr);CloseHandle(original);
-    assert(swapExe(exe,"new") && content(exe)=="new" && content(exe+L".old")=="old");
-    DeleteFileW(exe.c_str());DeleteFileW((exe+L".old").c_str());
     GdiplusShutdown(token);
-    puts("PNG, crop, drawing, undo, dock, magnifier, palette, updater and retention passed");
+    puts("PNG, crop, drawing, undo, dock, magnifier, palette and retention passed");
 }

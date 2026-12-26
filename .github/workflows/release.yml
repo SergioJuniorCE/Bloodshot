@@ -1,0 +1,50 @@
+# Push a tag such as v0.4.0 to publish it. Change the version in main.blood and package.blood first.
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      BLOOD_CPU: generic # also run on older PCs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Yoggan/aorta/setup-blood@v2
+        with:
+          version: 0.0.23
+      - shell: pwsh
+        run: |
+          ./build.ps1
+          Copy-Item Bloodshot.exe windows-x64.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: windows-x64.exe
+          if-no-files-found: error
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    uses: Yoggan/aorta/.github/workflows/publish.yml@v2
+    with:
+      name: Bloodshot
+      version-file: main.blood
+  # Version 0.3.0 only updates from a file with this name, and the README tells people to download it.
+  plain-name:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv windows-x64.exe Bloodshot.exe
+          gh release upload "$GITHUB_REF_NAME" Bloodshot.exe --repo "$GITHUB_REPOSITORY"

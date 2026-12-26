@@ -3,8 +3,6 @@
 #include <windowsx.h>
 #include <dwmapi.h>
 #include <shlobj.h>
-#include <winhttp.h>
-#include <bcrypt.h>
 #include <gdiplus.h>
 #include <algorithm>
 #include <cmath>
@@ -13,11 +11,9 @@
 #include <cwchar>
 using namespace Gdiplus;
 
-// Keep in step with package.blood. build.ps1 checks it.
-#define VERSION "0.3.0"
-
 namespace {
 HWND overlay;
+HANDLE lock;
 int ox,oy,w,h,tool,weight;
 bool drawNext;
 POINT cursor;
@@ -451,66 +447,6 @@ void loadDock(){
 void saveDock(){RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Dock",REG_BINARY,&dock,sizeof(dock));}
 }
 namespace {
-bool newer(const std::string& tag,const char* current){
-    int a[3],b[3];
-    if(sscanf_s(tag.c_str(),"v%d.%d.%d",a,a+1,a+2)!=3||sscanf_s(current,"%d.%d.%d",b,b+1,b+2)!=3)return false;
-    return std::lexicographical_compare(b,b+3,a,a+3);
-}
-// Reads "name":"value". Quotes inside JSON strings are escaped, so release notes cannot fake a match.
-std::string field(const std::string& json,const std::string& name){
-    std::string key="\""+name+"\":\"";
-    size_t at=json.find(key);
-    if(at==std::string::npos)return "";
-    at+=key.size();
-    size_t end=json.find('"',at);
-    return end==std::string::npos?"":json.substr(at,end-at);
-}
-std::string sha256(const std::string& data){
-    BYTE hash[32];
-    if(BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,(PUCHAR)data.data(),ULONG(data.size()),hash,32)!=0)return "";
-    std::string out;
-    for(BYTE b:hash){out+="0123456789abcdef"[b>>4];out+="0123456789abcdef"[b&15];}
-    return out;
-}
-struct Web {HINTERNET handle;~Web(){if(handle)WinHttpCloseHandle(handle);}};
-// Returns an empty string on any failure. The next check tries again.
-std::string fetch(const wchar_t* host,const std::wstring& path){
-    Web session{WinHttpOpen(L"Bloodshot",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,nullptr,nullptr,0)};
-    if(!session.handle)return "";
-    WinHttpSetTimeouts(session.handle,10000,10000,10000,30000);
-    Web server{WinHttpConnect(session.handle,host,INTERNET_DEFAULT_HTTPS_PORT,0)};
-    if(!server.handle)return "";
-    Web request{WinHttpOpenRequest(server.handle,L"GET",path.c_str(),nullptr,nullptr,nullptr,WINHTTP_FLAG_SECURE)};
-    if(!request.handle||!WinHttpSendRequest(request.handle,nullptr,0,nullptr,0,0,0)||!WinHttpReceiveResponse(request.handle,nullptr))return "";
-    DWORD status=0,size=sizeof(status);
-    if(!WinHttpQueryHeaders(request.handle,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,nullptr,&status,&size,nullptr)||status!=200)return "";
-    std::string body;
-    std::vector<char> chunk(65536);
-    for(DWORD got=0;;body.append(chunk.data(),got)){
-        if(!WinHttpReadData(request.handle,chunk.data(),DWORD(chunk.size()),&got)||body.size()>(32u<<20))return "";
-        if(!got)return body;
-    }
-}
-// Windows lets a running exe be renamed but not overwritten.
-bool swapExe(const std::wstring& exe,const std::string& data){
-    std::wstring fresh=exe+L".new",old=exe+L".old";
-    HANDLE file=CreateFileW(fresh.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,0,nullptr);
-    if(file==INVALID_HANDLE_VALUE)return false;
-    DWORD written=0;
-    bool ok=WriteFile(file,data.data(),DWORD(data.size()),&written,nullptr)&&written==data.size()&&FlushFileBuffers(file);
-    CloseHandle(file);
-    if(ok&&MoveFileExW(exe.c_str(),old.c_str(),MOVEFILE_REPLACE_EXISTING)){
-        if(MoveFileW(fresh.c_str(),exe.c_str()))return true;
-        MoveFileW(old.c_str(),exe.c_str());
-    }
-    DeleteFileW(fresh.c_str());
-    return false;
-}
-std::wstring exePath(){
-    std::wstring path(32768,0);
-    path.resize(GetModuleFileNameW(nullptr,&path[0],DWORD(path.size())));
-    return path;
-}
 ULONGLONG now(){FILETIME t;GetSystemTimeAsFileTime(&t);return ULONGLONG(t.dwHighDateTime)<<32|t.dwLowDateTime;}
 bool updateDue(){
     DWORD enabled=1,size=sizeof(enabled);
@@ -519,34 +455,6 @@ bool updateDue(){
     RegGetValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"UpdateChecked",RRF_RT_REG_QWORD,nullptr,&last,&size);
     // A time in the future means the clock changed, so check again.
     return enabled && (last>now() || now()-last>864000000000ULL);
-}
-void update(){
-    HANDLE lock=CreateMutexW(nullptr,FALSE,L"Local\\BloodshotUpdate");
-    if(!lock||GetLastError()==ERROR_ALREADY_EXISTS)return;
-    ULONGLONG time=now();
-    RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"UpdateChecked",REG_QWORD,&time,sizeof(time));
-    std::wstring exe=exePath();
-    DeleteFileW((exe+L".old").c_str());
-    std::string release=fetch(L"api.github.com",L"/repos/SergioJuniorCE/Bloodshot/releases/latest");
-    std::string tag=field(release,"tag_name"),digest=field(release,"digest");
-    if(!newer(tag,VERSION)||digest.size()!=71)return;
-    std::string data=fetch(L"github.com",L"/SergioJuniorCE/Bloodshot/releases/download/"+std::wstring(tag.begin(),tag.end())+L"/Bloodshot.exe");
-    if("sha256:"+sha256(data)==digest)swapExe(exe,data);
-}
-bool updaterProcess(){
-    int count=0;
-    LPWSTR* args=CommandLineToArgvW(GetCommandLineW(),&count);
-    bool yes=args&&count==2&&!wcscmp(args[1],L"--update");
-    LocalFree(args);
-    return yes;
-}
-// A separate process, so a slow network never blocks the next capture.
-void startUpdater(){
-    std::wstring exe=exePath(),command=L"\""+exe+L"\" --update";
-    STARTUPINFOW startup{sizeof(startup)};PROCESS_INFORMATION process{};
-    if(CreateProcessW(exe.c_str(),&command[0],nullptr,nullptr,FALSE,BELOW_NORMAL_PRIORITY_CLASS,nullptr,nullptr,&startup,&process)){
-        CloseHandle(process.hThread);CloseHandle(process.hProcess);
-    }
 }
 }
 extern "C" int bs_x(){return cursor.x;}
@@ -579,9 +487,8 @@ extern "C" int bs_select(int mode,int x,int y){
     return IntersectRect(&crop,&r,&desktop);
 }
 extern "C" int bs_start(){
-    if(updaterProcess()){update();return 0;}
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    HANDLE lock=CreateMutexW(nullptr,FALSE,L"Local\\BloodshotCapture");
+    lock=CreateMutexW(nullptr,FALSE,L"Local\\BloodshotCapture");
     if(!lock || GetLastError()==ERROR_ALREADY_EXISTS)return 0;
     GdiplusStartupInput input;
     if(GdiplusStartup(&token,&input,nullptr)!=Ok)return 0;
@@ -695,9 +602,15 @@ extern "C" void bs_draw(int phase){
     }
 }
 extern "C" void bs_undo(){if(!strokes.empty())strokes.pop_back();}
-extern "C" void bs_close(){
+// Returns whether to check for an update now.
+extern "C" int bs_close(){
     DestroyWindow(overlay);GdiplusShutdown(token);
-    if(updateDue())startUpdater();
+    // The check can wait on a slow network. Let the next capture start meanwhile.
+    CloseHandle(lock);
+    if(!updateDue())return 0;
+    ULONGLONG time=now();
+    RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"UpdateChecked",REG_QWORD,&time,sizeof(time));
+    return 1;
 }
 
 namespace {

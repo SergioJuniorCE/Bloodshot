@@ -4,11 +4,11 @@
 
 **Freeze the screen. Take the shot. Draw on it. Gone.**
 
-A 170 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
+A 545 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
 
 [![Download](https://img.shields.io/github/v/release/SergioJuniorCE/Bloodshot?label=download&color=d3213c)](https://github.com/SergioJuniorCE/Bloodshot/releases/latest)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-17191d)
-![170 KB](https://img.shields.io/badge/size-170%20KB-17191d)
+![545 KB](https://img.shields.io/badge/size-545%20KB-17191d)
 ![No uploads](https://img.shields.io/badge/uploads-none-17191d)
 
 <img src="docs/annotate.png" width="840" alt="Bloodshot with a chart selected, a red arrow and oval drawn on it, and the toolbar pinned to the top of the screen">
@@ -38,7 +38,7 @@ The file isn't code-signed, so Windows SmartScreen may warn you the first time.
 
 ### Updates
 
-After a capture, at most once a day, Bloodshot asks GitHub for the latest release. If there is a newer one, it downloads it, checks its SHA-256 and swaps it in for next time. Nothing about you or your shots is sent.
+After a capture, at most once a day, Bloodshot asks GitHub for the latest release. If there is a newer one, it downloads it, checks its SHA-256 and swaps it in for next time, using [Aorta](https://github.com/Yoggan/aorta). Nothing about you or your shots is sent.
 
 To turn updates off:
 
@@ -105,15 +105,15 @@ If OneDrive or another service syncs your Pictures folder, it may upload your sh
 
 | File | Job |
 | --- | --- |
-| [`main.blood`](main.blood) | The brain: the event loop, tools, shortcuts and selection rules |
+| [`main.blood`](main.blood) | The brain: the event loop, tools, shortcuts, selection rules and updates |
 | [`desktop.cpp`](desktop.cpp) | The hands: capture, drawing, clipboard and PNG files, on Win32, GDI and GDI+ |
-| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier, updates and cleanup |
+| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier and cleanup |
 
 Blood calls the C++ side through a small `Desktop` service, so the control flow fits in one short file.
 
 ## Build it
 
-You need Blood 0.0.19 and Clang 20 on your `PATH`, plus the Visual Studio C++ tools and a Windows SDK.
+You need Blood 0.0.23 and Clang 16 or newer on your `PATH`, plus the Visual Studio C++ tools and a Windows SDK.
 
 ```powershell
 .\build.ps1

@@ -1,5 +1,8 @@
 namespace bloodshot
 
+// Keep in step with package.blood. build.ps1 checks it.
+const VERSION: str = "0.4.0"
+
 pub shareable extern service Desktop {
     fn start() -> i32 = "bs_start"
     fn event() -> i32 = "bs_event"
@@ -12,7 +15,7 @@ pub shareable extern service Desktop {
     fn toggle() = "bs_toggle"
     fn palette() = "bs_palette"
     fn save(limit: i32) -> i32 = "bs_save"
-    fn close() = "bs_close"
+    fn close() -> i32 = "bs_close"
 }
 
 // A click targets a window. Ignore small movements while clicking.
@@ -28,8 +31,9 @@ pub fn thickness(width: i32, delta: i32) -> i32 {
     next
 }
 
-priv fn capture() needs { Desktop } {
-    if Desktop.start() == 0 { return }
+// Returns whether to check for an update.
+priv fn capture() -> bool needs { Desktop } {
+    if Desktop.start() == 0 { return false }
     let tool: i32 = 0
     // Selecting copies and exits unless draw is on. Then it opens the editor with this pick.
     let draw: i32 = 0
@@ -92,12 +96,22 @@ priv fn capture() needs { Desktop } {
         }
         Desktop.show(tool, draw, width)
     }
-    Desktop.close()
+    Desktop.close() != 0
+}
+
+// The new version runs from the next capture.
+priv fn update() needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { aorta.Error } {
+    let app = aorta.App { repo: "SergioJuniorCE/Bloodshot", name: "Bloodshot", version: VERSION.clone() }
+    let release = aorta.check(app)? ?? return
+    aorta.install(aorta.download(release)?)?
 }
 
 pub fn main() {
     provide { std.Unsafe } {
-        provide { Desktop } { capture() }
+        let due = false
+        provide { Desktop } { due = capture() }
+        // A failed update changes nothing, and tomorrow's check tries again.
+        if due { provide { std.sys.Host } { let _ = try update() } }
     }
 }
 

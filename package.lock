@@ -1,0 +1,14 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "aorta"
+      url: "https://github.com/Yoggan/aorta.git"
+      version: "0.2.1"
+      ref: "refs/tags/v0.2.1"
+      commit: "cd2e63bc79404ca28fe9349657e5bb4fb28db2c2"
+      hash: "blake3:59497d1f7dec408fc5147a2a06c0e334129dc6e31b7aa6096311384b63d41dc1"
+      path: "aorta"
+      caps: [.Env, .Fs, .Process]
+    }
+  ]
+}
