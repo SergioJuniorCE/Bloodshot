@@ -104,6 +104,10 @@ You need Blood 0.0.19 and Clang 20 on your `PATH`, plus the Visual Studio C++ to
 
 This checks and tests the Blood code, runs the native tests and builds `Bloodshot.exe`.
 
+## License
+
+[MIT](LICENSE)
+
 ---
 
 <div align="center">
