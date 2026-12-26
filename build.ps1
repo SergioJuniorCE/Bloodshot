@@ -19,8 +19,8 @@ try {
     if ($LASTEXITCODE) { throw "Smoke test build failed" }
     .\smoke.exe
     if ($LASTEXITCODE) { throw "Smoke test failed" }
-    blood build -o Bloodshot.exe
+    blood build -o Redhanded.exe
     if ($LASTEXITCODE) { throw "Build failed" }
-    & $edit /nologo /subsystem:windows Bloodshot.exe
+    & $edit /nologo /subsystem:windows Redhanded.exe
     if ($LASTEXITCODE) { throw "GUI subsystem setup failed" }
 } finally { Pop-Location }

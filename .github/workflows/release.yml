@@ -29,7 +29,7 @@ jobs:
       - shell: pwsh
         run: |
           ./build.ps1
-          Copy-Item Bloodshot.exe windows-x64.exe
+          Copy-Item Redhanded.exe windows-x64.exe
       - uses: actions/upload-artifact@v7
         with:
           name: windows-x64
@@ -42,9 +42,10 @@ jobs:
       contents: write
     uses: Yoggan/aorta/.github/workflows/publish.yml@v2
     with:
-      name: Bloodshot
+      name: Redhanded
       version-file: main.blood
-  # Version 0.3.0 only updates from a file with this name, and the README tells people to download it.
+  # The README tells people to download Redhanded.exe. Up to 0.4.0 the app was called Bloodshot:
+  # 0.3.0 only updates from Bloodshot.exe, and 0.4.0 from Bloodshot-<tag>-windows-x64.exe if SHA256SUMS.txt lists it.
   plain-name:
     needs: publish
     runs-on: ubuntu-24.04
@@ -57,5 +58,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv windows-x64.exe Bloodshot.exe
-          gh release upload "$GITHUB_REF_NAME" Bloodshot.exe --repo "$GITHUB_REPOSITORY"
+          old="Bloodshot-$GITHUB_REF_NAME-windows-x64.exe"
+          cp windows-x64.exe Redhanded.exe
+          cp windows-x64.exe Bloodshot.exe
+          mv windows-x64.exe "$old"
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          sha256sum "$old" >> SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" Redhanded.exe Bloodshot.exe "$old" --repo "$GITHUB_REPOSITORY"
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"

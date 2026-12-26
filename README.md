@@ -1,17 +1,17 @@
 <div align="center">
 
-# 🩸 Bloodshot
+# 🩸 Redhanded
 
 **Freeze the screen. Take the shot. Draw on it. Gone.**
 
-A 535 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
+A 546 KB screenshot tool for Windows, written in [Blood](https://github.com/anomalyco/blood) and C++.
 
-[![Download](https://img.shields.io/github/v/release/SergioJuniorCE/Bloodshot?label=download&color=d3213c)](https://github.com/SergioJuniorCE/Bloodshot/releases/latest)
+[![Download](https://img.shields.io/github/v/release/SergioJuniorCE/Redhanded?label=download&color=d3213c)](https://github.com/SergioJuniorCE/Redhanded/releases/latest)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-17191d)
-![535 KB](https://img.shields.io/badge/size-535%20KB-17191d)
+![546 KB](https://img.shields.io/badge/size-546%20KB-17191d)
 ![No uploads](https://img.shields.io/badge/uploads-none-17191d)
 
-<img src="docs/annotate.png" width="840" alt="Bloodshot with a chart selected, a red arrow and oval drawn on it, and the toolbar pinned to the top of the screen">
+<img src="docs/annotate.png" width="840" alt="Redhanded with a chart selected, a red arrow and oval drawn on it, and the toolbar pinned to the top of the screen">
 
 </div>
 
@@ -31,27 +31,27 @@ A 535 KB screenshot tool for Windows, written in [Blood](https://github.com/anom
 
 ## Get it
 
-1. Download `Bloodshot.exe` from the [latest release](https://github.com/SergioJuniorCE/Bloodshot/releases/latest).
+1. Download `Redhanded.exe` from the [latest release](https://github.com/SergioJuniorCE/Redhanded/releases/latest).
 2. Run it. There is no installer.
 
 The file isn't code-signed, so Windows SmartScreen may warn you the first time.
 
 ### Updates
 
-After a capture, at most once a day, Bloodshot asks GitHub for the latest release. If there is a newer one, it downloads it, checks its SHA-256 and swaps it in for next time, using [Aorta](https://github.com/Yoggan/aorta). Nothing about you or your shots is sent.
+After a capture, at most once a day, Redhanded asks GitHub for the latest release. If there is a newer one, it downloads it, checks its SHA-256 and swaps it in for next time, using [Aorta](https://github.com/Yoggan/aorta). Nothing about you or your shots is sent.
 
 To turn updates off:
 
 ```powershell
-reg add HKCU\Software\Bloodshot /v AutoUpdate /t REG_DWORD /d 0
+reg add HKCU\Software\Redhanded /v AutoUpdate /t REG_DWORD /d 0
 ```
 
 ### Put it on Print Screen
 
-Bloodshot takes one capture per launch and has no hotkey of its own. Bind it with any launcher, such as [AutoHotkey v2](https://www.autohotkey.com):
+Redhanded takes one capture per launch and has no hotkey of its own. Bind it with any launcher, such as [AutoHotkey v2](https://www.autohotkey.com):
 
 ```ahk
-PrintScreen::Run "C:\path\to\Bloodshot.exe"
+PrintScreen::Run "C:\path\to\Redhanded.exe"
 ```
 
 ## Controls
@@ -77,7 +77,7 @@ Selecting copies the shot, saves it and exits. To draw on it first, turn on Draw
 | Input | Action |
 | --- | --- |
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> | Pen, box, oval, line, arrow |
-| <kbd>C</kbd> | Open the palette: a color grid, a wheel and a brightness slider. Arrow keys move through the grid. Bloodshot remembers your color |
+| <kbd>C</kbd> | Open the palette: a color grid, a wheel and a brightness slider. Arrow keys move through the grid. Redhanded remembers your color |
 | <kbd>-</kbd> <kbd>+</kbd> | Thinner, thicker |
 | <kbd>Z</kbd> | Undo |
 | <kbd>S</kbd> | Select a different area and keep your drawings |
@@ -94,10 +94,12 @@ Drag the six-dot tab to move the toolbar.
 
 ## Where shots go
 
-Shots are saved in `Pictures\Bloodshot`.
+Shots are saved in `Pictures\Redhanded`.
 
 > [!WARNING]
-> Bloodshot keeps the newest 200 shots and **deletes older ones**. Rename or move a shot to keep it forever. Only files still named `Bloodshot-YYYYMMDD-HHMMSS-mmm.png` are ever deleted.
+> Redhanded keeps the newest 200 shots and **deletes older ones**. Rename or move a shot to keep it forever. Only files still named `Redhanded-YYYYMMDD-HHMMSS-mmm.png`, or `Bloodshot-` and the same numbers, are ever deleted.
+
+Redhanded used to be called Bloodshot. Your first shot renames `Pictures\Bloodshot` to `Pictures\Redhanded`, and your settings move too.
 
 If OneDrive or another service syncs your Pictures folder, it may upload your shots too.
 
@@ -119,7 +121,7 @@ You need Blood 0.0.23 and Clang 16 or newer on your `PATH`, plus the Visual Stud
 .\build.ps1
 ```
 
-This checks and tests the Blood code, runs the native tests and builds `Bloodshot.exe`.
+This checks and tests the Blood code, runs the native tests and builds `Redhanded.exe`.
 
 ## License
 
@@ -128,5 +130,5 @@ This checks and tests the Blood code, runs the native tests and builds `Bloodsho
 ---
 
 <div align="center">
-<sub>The images show Bloodshot's real interface drawn over a sample desktop.</sub>
+<sub>The images show Redhanded's real interface drawn over a sample desktop.</sub>
 </div>

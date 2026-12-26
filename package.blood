@@ -1,7 +1,7 @@
 Package {
-    name: "bloodshot"
-    version: "0.4.0"
-    entry: "bloodshot.main"
+    name: "redhanded"
+    version: "0.5.0"
+    entry: "redhanded.main"
     ffi: Ffi {
         symbols: ["bs_*"]
         windows: Link {

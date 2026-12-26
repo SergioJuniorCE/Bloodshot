@@ -182,10 +182,10 @@ RECT swatchPlace(int i){
 }
 RECT wheelPlace(){RECT box=palettePlace();return {box.left+px(12),box.top+px(128),box.left+px(172),box.top+px(288)};}
 RECT sliderPlace(){RECT box=palettePlace();return {box.left+px(188),box.top+px(128),box.left+px(220),box.top+px(288)};}
-void saveInk(){RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Ink",REG_DWORD,&ink,sizeof(ink));}
+void saveInk(){RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"Ink",REG_DWORD,&ink,sizeof(ink));}
 void loadInk(){
     DWORD saved=ink,size=sizeof(saved);
-    if(RegGetValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Ink",RRF_RT_REG_DWORD,nullptr,&saved,&size)!=ERROR_SUCCESS)saved=ink;
+    if(RegGetValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"Ink",RRF_RT_REG_DWORD,nullptr,&saved,&size)!=ERROR_SUCCESS)saved=ink;
     setInk(saved);
 }
 void palettePick(){
@@ -440,19 +440,22 @@ void drawLens(RECT screen){
 }
 void loadDock(){
     Dock saved{};DWORD size=sizeof(saved);
-    if(RegGetValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Dock",RRF_RT_REG_BINARY,nullptr,&saved,&size)==ERROR_SUCCESS
+    if(RegGetValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"Dock",RRF_RT_REG_BINARY,nullptr,&saved,&size)==ERROR_SUCCESS
         && size==sizeof(saved) && saved.side>=Top && saved.side<=Free
         && abs(saved.x)<=65536 && abs(saved.y)<=65536)dock=saved;
 }
-void saveDock(){RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"Dock",REG_BINARY,&dock,sizeof(dock));}
+void saveDock(){RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"Dock",REG_BINARY,&dock,sizeof(dock));}
 }
 namespace {
 ULONGLONG now(){FILETIME t;GetSystemTimeAsFileTime(&t);return ULONGLONG(t.dwHighDateTime)<<32|t.dwLowDateTime;}
+// Redhanded was called Bloodshot up to 0.4.0. Both moves do nothing once the new name exists.
+void adoptSettings(const wchar_t* old,const wchar_t* name){RegRenameKey(HKEY_CURRENT_USER,old,name);}
+void adoptShots(const std::wstring& old,const std::wstring& folder){MoveFileW(old.c_str(),folder.c_str());}
 bool updateDue(){
     DWORD enabled=1,size=sizeof(enabled);
-    RegGetValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"AutoUpdate",RRF_RT_REG_DWORD,nullptr,&enabled,&size);
+    RegGetValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"AutoUpdate",RRF_RT_REG_DWORD,nullptr,&enabled,&size);
     ULONGLONG last=0;size=sizeof(last);
-    RegGetValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"UpdateChecked",RRF_RT_REG_QWORD,nullptr,&last,&size);
+    RegGetValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"UpdateChecked",RRF_RT_REG_QWORD,nullptr,&last,&size);
     // A time in the future means the clock changed, so check again.
     return enabled && (last>now() || now()-last>864000000000ULL);
 }
@@ -488,8 +491,9 @@ extern "C" int bs_select(int mode,int x,int y){
 }
 extern "C" int bs_start(){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    lock=CreateMutexW(nullptr,FALSE,L"Local\\BloodshotCapture");
+    lock=CreateMutexW(nullptr,FALSE,L"Local\\RedhandedCapture");
     if(!lock || GetLastError()==ERROR_ALREADY_EXISTS)return 0;
+    adoptSettings(L"Software\\Bloodshot",L"Redhanded");
     GdiplusStartupInput input;
     if(GdiplusStartup(&token,&input,nullptr)!=Ok)return 0;
     // shortcut: one scale from the primary monitor, use GetDpiForMonitor if mixed scaling looks wrong.
@@ -499,16 +503,16 @@ extern "C" int bs_start(){
     HDC screen=GetDC(nullptr);
     if(!snapshot.create(screen,w,h)||!frame.create(screen,w,h)||!dim.create(screen,w,h)||
         !BitBlt(snapshot.dc,0,0,w,h,screen,ox,oy,SRCCOPY|CAPTUREBLT)){
-        MessageBoxW(nullptr,L"Could not capture the desktop.",L"Bloodshot",MB_ICONERROR);return 0;
+        MessageBoxW(nullptr,L"Could not capture the desktop.",L"Redhanded",MB_ICONERROR);return 0;
     }
     ReleaseDC(nullptr,screen);
     PatBlt(dim.dc,0,0,w,h,BLACKNESS);
     AlphaBlend(dim.dc,0,0,w,h,snapshot.dc,0,0,w,h,{AC_SRC_OVER,0,120,0});
     WNDCLASSW wc{};
     wc.lpfnWndProc=proc;wc.hInstance=GetModuleHandleW(nullptr);
-    wc.lpszClassName=L"Bloodshot";wc.hCursor=LoadCursorW(nullptr,IDC_CROSS);
+    wc.lpszClassName=L"Redhanded";wc.hCursor=LoadCursorW(nullptr,IDC_CROSS);
     RegisterClassW(&wc);
-    overlay=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Bloodshot",WS_POPUP,ox,oy,w,h,nullptr,nullptr,wc.hInstance,nullptr);
+    overlay=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Redhanded",WS_POPUP,ox,oy,w,h,nullptr,nullptr,wc.hInstance,nullptr);
     if(!overlay)return 0;
     GetCursorPos(&cursor);cursor.x-=ox;cursor.y-=oy;
     font=CreateFontW(-px(14),0,0,0,600,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
@@ -609,20 +613,23 @@ extern "C" int bs_close(){
     CloseHandle(lock);
     if(!updateDue())return 0;
     ULONGLONG time=now();
-    RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Bloodshot",L"UpdateChecked",REG_QWORD,&time,sizeof(time));
+    RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"UpdateChecked",REG_QWORD,&time,sizeof(time));
     return 1;
 }
 
 namespace {
 bool owned(const wchar_t* name){
-    const wchar_t* pattern=L"Bloodshot-00000000-000000-000.png";
+    // Shots from before the rename count too. Both names have 9 letters.
+    if(wcsncmp(name,L"Redhanded",9)&&wcsncmp(name,L"Bloodshot",9))return false;
+    name+=9;
+    const wchar_t* pattern=L"-00000000-000000-000.png";
     for(;*pattern;++pattern,++name)
         if(*pattern=='0'?(*name<'0'||*name>'9'):*name!=*pattern)return false;
     return !*name;
 }
 void prune(const std::wstring& folder,size_t limit){
     WIN32_FIND_DATAW item{};
-    HANDLE search=FindFirstFileW((folder+L"Bloodshot-*.png").c_str(),&item);
+    HANDLE search=FindFirstFileW((folder+L"*.png").c_str(),&item);
     if(search==INVALID_HANDLE_VALUE)return;
     std::vector<std::wstring> names;
     do {
@@ -630,14 +637,14 @@ void prune(const std::wstring& folder,size_t limit){
             names.emplace_back(item.cFileName);
     }while(FindNextFileW(search,&item));
     FindClose(search);
-    std::sort(names.begin(),names.end());
+    std::sort(names.begin(),names.end(),[](const std::wstring& a,const std::wstring& b){return a.compare(9,a.npos,b,9,b.npos)<0;});
     for(size_t i=limit;i<names.size();++i)
         DeleteFileW((folder+names[i-limit]).c_str());
 }
 bool savePng(HBITMAP image,const std::wstring& folder,int limit){
     SYSTEMTIME t;GetLocalTime(&t);
     wchar_t name[64];
-    swprintf_s(name,L"Bloodshot-%04u%02u%02u-%02u%02u%02u-%03u.png",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds);
+    swprintf_s(name,L"Redhanded-%04u%02u%02u-%02u%02u%02u-%03u.png",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds);
     std::wstring file=folder+name;
     std::wstring temp=file+L".tmp";
     CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
@@ -665,20 +672,21 @@ extern "C" int bs_save(int limit){
     int width=crop.right-crop.left,height=crop.bottom-crop.top;
     if(!output.create(snapshot.dc,width,height)||
        !BitBlt(output.dc,0,0,width,height,snapshot.dc,crop.left,crop.top,SRCCOPY)){
-        MessageBoxW(overlay,L"Capture failed. Try another selection.",L"Bloodshot",MB_ICONERROR);return 0;
+        MessageBoxW(overlay,L"Capture failed. Try another selection.",L"Redhanded",MB_ICONERROR);return 0;
     }
     render(output.dc,crop.left,crop.top);
     SelectObject(output.dc,output.prior);output.prior=nullptr;
     PWSTR path=nullptr;
     bool saved=false;
     if(SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Pictures,KF_FLAG_CREATE,nullptr,&path))){
-        std::wstring folder=std::wstring(path)+L"\\Bloodshot";
+        std::wstring folder=std::wstring(path)+L"\\Redhanded";
+        adoptShots(std::wstring(path)+L"\\Bloodshot",folder);
         CoTaskMemFree(path);
         if(CreateDirectoryW(folder.c_str(),nullptr)||GetLastError()==ERROR_ALREADY_EXISTS)
             saved=savePng(output.bmp,folder+L"\\",limit);
     }
     bool copied=copyImage(output);
-    if(!saved || !copied)MessageBoxW(overlay,saved?L"PNG saved. Clipboard unavailable.":copied?L"Copied. Could not save to Pictures\\Bloodshot.":L"Could not copy or save. Try again.",L"Bloodshot",MB_ICONWARNING);
+    if(!saved || !copied)MessageBoxW(overlay,saved?L"PNG saved. Clipboard unavailable.":copied?L"Copied. Could not save to Pictures\\Redhanded.":L"Could not copy or save. Try again.",L"Redhanded",MB_ICONWARNING);
     return copied||saved;
 }
 

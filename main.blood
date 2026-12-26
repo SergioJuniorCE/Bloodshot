@@ -1,7 +1,7 @@
-namespace bloodshot
+namespace redhanded
 
 // Keep in step with package.blood. build.ps1 checks it.
-const VERSION: str = "0.4.0"
+const VERSION: str = "0.5.0"
 
 pub shareable extern service Desktop {
     fn start() -> i32 = "bs_start"
@@ -101,7 +101,7 @@ priv fn capture() -> bool needs { Desktop } {
 
 // The new version runs from the next capture.
 priv fn update() needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { aorta.Error } {
-    let app = aorta.App { repo: "SergioJuniorCE/Bloodshot", name: "Bloodshot", version: VERSION.clone() }
+    let app = aorta.App { repo: "SergioJuniorCE/Redhanded", name: "Redhanded", version: VERSION.clone() }
     let release = aorta.check(app)? ?? return
     aorta.install(aorta.download(release)?)?
 }
