@@ -116,6 +116,10 @@ int main(){
     press(slider.left+4,(slider.top+slider.bottom)/2);
     assert(picking==2 && (ink&255)>120 && (ink&255)<136);
     picking=0;
+    Wav wav;shutter(wav);
+    auto peak=[&](int from,int to){int most=0;for(int i=from;i<to;++i)most=std::max(most,std::abs(int(wav.samples[i])));return most;};
+    static_assert(sizeof(Wav)==44+sizeof(wav.samples));
+    assert(peak(0,400)>4000 && peak(3528,4400)>8000 && peak(0,13230)<32767 && peak(12000,13230)<50);
     GdiplusShutdown(token);
-    puts("PNG, crop, drawing, undo, dock, magnifier, palette and retention passed");
+    puts("PNG, crop, drawing, undo, dock, magnifier, palette, shutter and retention passed");
 }

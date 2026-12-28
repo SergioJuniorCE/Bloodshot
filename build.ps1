@@ -15,7 +15,7 @@ try {
     if ($LASTEXITCODE) { throw "Blood check failed" }
     blood test
     if ($LASTEXITCODE) { throw "Blood tests failed" }
-    clang.exe -DUNICODE -D_UNICODE -std=c++17 smoke.cpp -luser32 -lgdi32 -lgdiplus -ldwmapi -lshell32 -lole32 -lmsimg32 -ladvapi32 -o smoke.exe
+    clang.exe -DUNICODE -D_UNICODE -std=c++17 smoke.cpp -luser32 -lgdi32 -lgdiplus -ldwmapi -lshell32 -lole32 -lmsimg32 -ladvapi32 -lwinmm -o smoke.exe
     if ($LASTEXITCODE) { throw "Smoke test build failed" }
     .\smoke.exe
     if ($LASTEXITCODE) { throw "Smoke test failed" }

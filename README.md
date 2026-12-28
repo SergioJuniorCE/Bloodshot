@@ -21,7 +21,7 @@ A 536 KB screenshot tool for Windows, written in [Blood](https://github.com/anom
 - **Time stops.** The whole desktop freezes, so menus, tooltips and video frames hold still while you aim.
 - **Pixel-perfect aim.** A magnifier follows the pointer and shows the exact pixel and selection size.
 - **Draw when you want to.** Pen, box, oval, line and arrow, in any color.
-- **Copied and saved.** Every shot goes to your clipboard and to a PNG.
+- **Copied and saved.** Every shot goes to your clipboard and to a PNG, with a shutter sound when it's done.
 - **A toolbar that moves.** Pin it to any screen edge or float it. It remembers where you left it.
 - **Stays on your PC.** No uploads and no account. The only network use is checking GitHub for updates, and you can turn that off.
 
@@ -108,8 +108,8 @@ If OneDrive or another service syncs your Pictures folder, it may upload your sh
 | File | Job |
 | --- | --- |
 | [`main.blood`](main.blood) | The brain: the event loop, tools, shortcuts, selection rules and updates |
-| [`desktop.cpp`](desktop.cpp) | The hands: capture, drawing, clipboard and PNG files, on Win32, GDI and GDI+ |
-| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier and cleanup |
+| [`desktop.cpp`](desktop.cpp) | The hands: capture, drawing, clipboard, PNG files and shutter sound, on Win32, GDI and GDI+ |
+| [`smoke.cpp`](smoke.cpp) | Native tests for drawing, cropping, the toolbar, the magnifier, the shutter sound and cleanup |
 
 Blood calls the C++ side through a small `Desktop` service, so the control flow fits in one short file.
 
