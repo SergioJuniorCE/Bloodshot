@@ -7,7 +7,7 @@ Package {
         windows: Link {
             c_sources: ["desktop.cpp"]
             c_flags: ["-std=c++17", "-DUNICODE", "-D_UNICODE"]
-            libs: ["user32", "gdi32", "gdiplus", "dwmapi", "shell32", "ole32", "msimg32", "advapi32"]
+            libs: ["user32", "gdi32", "gdiplus", "dwmapi", "shell32", "ole32", "msimg32", "advapi32", "winmm"]
         }
     }
     deps: [Dep { name: "aorta", source: .Git { url: "https://github.com/Yoggan/aorta.git", tag: "v0.2.1", path: "aorta" }, caps: [.Env, .Fs, .Process] }]

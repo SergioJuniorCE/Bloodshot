@@ -18,7 +18,7 @@ int ox,oy,w,h,tool,weight;
 bool drawNext;
 POINT cursor;
 RECT crop,bar;
-bool hidden;
+bool hidden,taken;
 ULONG_PTR token;
 HFONT font;
 struct Surface {
@@ -606,11 +606,40 @@ extern "C" void bs_draw(int phase){
     }
 }
 extern "C" void bs_undo(){if(!strokes.empty())strokes.pop_back();}
+namespace {
+struct Wav {
+    DWORD riff=mmioFOURCC('R','I','F','F'),size=sizeof(Wav)-8,wave=mmioFOURCC('W','A','V','E');
+    DWORD fmt=mmioFOURCC('f','m','t',' '),fmtSize=16;
+    WORD format=WAVE_FORMAT_PCM,channels=1;
+    DWORD rate=44100,bytes=88200;
+    WORD align=2,bits=16;
+    DWORD data=mmioFOURCC('d','a','t','a'),length=sizeof(samples);
+    short samples[13230]{}; // 0.3 seconds
+};
+// A camera shutter: two clicks of fading noise, the second one deeper.
+void shutter(Wav& wav){
+    unsigned seed=1;
+    float smooth=0;
+    for(int i=0;i<13230;++i){
+        float t=i/44100.f,late=t-.08f;
+        float loud=.45f*std::exp(-t/.008f),thump=0;
+        if(late>=0){loud+=.7f*std::exp(-late/.014f);thump=.25f*std::exp(-late/.02f)*std::sin(late*1130);}
+        seed=seed*1664525+1013904223;
+        smooth+=.45f*((seed>>16)/32768.f-1-smooth);
+        wav.samples[i]=short(32767*std::clamp(smooth*loud+thump,-1.f,1.f));
+    }
+}
+}
 // Returns whether to check for an update now.
 extern "C" int bs_close(){
     DestroyWindow(overlay);GdiplusShutdown(token);
     // The check can wait on a slow network. Let the next capture start meanwhile.
     CloseHandle(lock);
+    if(taken){
+        // Wait for the end. Exiting would cut the sound off.
+        Wav wav;shutter(wav);
+        PlaySoundW(reinterpret_cast<LPCWSTR>(&wav),nullptr,SND_MEMORY|SND_SYNC|SND_NODEFAULT);
+    }
     if(!updateDue())return 0;
     ULONGLONG time=now();
     RegSetKeyValueW(HKEY_CURRENT_USER,L"Software\\Redhanded",L"UpdateChecked",REG_QWORD,&time,sizeof(time));
@@ -687,6 +716,6 @@ extern "C" int bs_save(int limit){
     }
     bool copied=copyImage(output);
     if(!saved || !copied)MessageBoxW(overlay,saved?L"PNG saved. Clipboard unavailable.":copied?L"Copied. Could not save to Pictures\\Redhanded.":L"Could not copy or save. Try again.",L"Redhanded",MB_ICONWARNING);
-    return copied||saved;
+    return taken=copied||saved;
 }
 
