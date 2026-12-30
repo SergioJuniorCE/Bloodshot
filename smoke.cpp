@@ -97,6 +97,16 @@ int main(){
     crop={50,50,100,100};setInk(0xffffbb23);drawBorder();
     assert(GetPixel(frame.dc,49,70)==RGB(0xff,0xbb,0x23) && GetPixel(frame.dc,101,70)==RGB(0xff,0xbb,0x23));
     assert(GetPixel(frame.dc,50,70)==RGB(255,255,255) && GetPixel(frame.dc,47,70)==RGB(0,0,0));
+    {
+        PatBlt(frame.dc,200,200,100,40,BLACKNESS);
+        Graphics g(frame.dc);
+        text(g,L"Copy",{200,200,300,240},0xffff0000);
+        int left=0,right=0;
+        for(int y=200;y<240;++y)for(int x=200;x<300;++x)if(COLORREF c=GetPixel(frame.dc,x,y)){
+            assert(!GetGValue(c) && !GetBValue(c));++(x<250?left:right);
+        }
+        assert(left>10 && right>10);
+    }
     setInk(0xff171820);drawBorder();
     assert(GetPixel(frame.dc,49,70)==RGB(0x17,0x18,0x20) && GetPixel(frame.dc,47,70)==RGB(255,255,255));
     for(int i=0;i<swatchCount;++i){setInk(swatch(i));assert(fromHsv(hue,sat,val)==swatch(i));}

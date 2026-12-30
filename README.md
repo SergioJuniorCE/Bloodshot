@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🩸 Redhanded
+<img src="docs/logo.svg" width="112" alt="Redhanded logo: a red hand inside selection corners">
+
+# Redhanded
 
 **Freeze the screen. Take the shot. Draw on it. Gone.**
 
