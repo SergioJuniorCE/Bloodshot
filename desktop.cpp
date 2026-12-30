@@ -116,12 +116,14 @@ void icon(Graphics& g,int key,int cx,int cy,DWORD color){
     if(key==77)g.DrawLine(&pen,12,16,12,20);
     g.Restore(state);
 }
+// Plain GDI, because the first GDI+ text in a process reads every installed font and delays the overlay.
 void text(Graphics& g,const wchar_t* label,RECT r,DWORD color){
-    Font face(frame.dc,font);
-    SolidBrush brush(Color{color});
-    StringFormat format(StringFormatFlagsNoWrap);
-    format.SetAlignment(StringAlignmentCenter);format.SetLineAlignment(StringAlignmentCenter);
-    g.DrawString(label,-1,&face,RectF(float(r.left),float(r.top),float(r.right-r.left),float(r.bottom-r.top)),&format,&brush);
+    HDC dc=g.GetHDC();
+    int saved=SaveDC(dc);
+    SelectObject(dc,font);SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(color>>16&255,color>>8&255,color&255));
+    DrawTextW(dc,label,-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX|DT_NOCLIP);
+    RestoreDC(dc,saved);
+    g.ReleaseHDC(dc);
 }
 // Places a box on the inner side of the dock, lined up with a button and kept on the monitor.
 RECT beside(RECT button,int bw,int bh){
@@ -136,9 +138,8 @@ RECT beside(RECT button,int bw,int bh){
     return {x,y,x+bw,y+bh};
 }
 void drawTip(Graphics& g,const Item& item,RECT button){
-    Font face(frame.dc,font);
-    RectF size;g.MeasureString(item.tip,-1,&face,PointF(0,0),&size);
-    RECT r=beside(button,int(size.Width)+px(14),px(30));
+    SIZE size{};GetTextExtentPoint32W(frame.dc,item.tip,lstrlenW(item.tip),&size);
+    RECT r=beside(button,size.cx+px(20),px(30));
     fill(g,r,px(6),0xfff4f5f7);text(g,item.tip,r,0xff17191d);
 }
 DWORD mix(DWORD a,DWORD b,int percent){
@@ -270,7 +271,7 @@ int toolbar(bool paint) {
         if(!PtInRect(&bar,cursor))return 0;
     }
     Graphics g(frame.dc);
-    g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
     g.SetClip(Rect(int(mon.left),int(mon.top),int(mon.right-mon.left),int(mon.bottom-mon.top)));
     bool tall=upright(dock.side);
     if(paint){
@@ -423,7 +424,7 @@ void drawLens(RECT screen){
     }
     RestoreDC(frame.dc,saved);
     Graphics g(frame.dc);
-    g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
     int size=lens.right-lens.left,x=lens.left+half*zoom,y=lens.top+half*zoom;
     Pen dark(Color{0xff17191d},float(px(5))),light(Color{0xffffffff},float(px(2)));
     g.DrawEllipse(&dark,int(lens.left),int(lens.top),size,size);
